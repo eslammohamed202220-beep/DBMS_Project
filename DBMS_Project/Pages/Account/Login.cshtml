@@ -1,0 +1,29 @@
+@page
+@model DBMS_Project.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+<section class="card auth-card">
+    <h2>Welcome to TradeBridge</h2>
+    <p class="muted">Sign in to manage your trade workflow.</p>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="error-notice" role="alert">@Model.ErrorMessage</div>
+    }
+
+    <form method="post">
+        <div class="form-field">
+            <label asp-for="Email">Email</label>
+            <input asp-for="Email" type="email" required autocomplete="username" />
+        </div>
+        <div class="form-field">
+            <label asp-for="Password">Password</label>
+            <input asp-for="Password" type="password" required autocomplete="current-password" />
+        </div>
+        <div class="actions">
+            <button type="submit">Sign in</button>
+            <a asp-page="Signup">Buyer / Supplier signup</a>
+        </div>
+    </form>
+</section>

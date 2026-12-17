@@ -1,0 +1,73 @@
+@page
+@model DBMS_Project.Pages.Orders.IndexModel
+@using System.Data
+@{
+    ViewData["Title"] = "Orders";
+}
+
+<div class="cards">
+    @foreach (var item in Model.TotalsByCurrency)
+    {
+        <section class="card">
+            <h2>@item.Key · filtered orders</h2>
+            <p>Agreed sales <strong>@item.Value.Sales.ToString("N2")</strong></p>
+            <p>Completed payments @item.Value.Paid.ToString("N2")</p>
+            <p>Outstanding @((item.Value.Sales - item.Value.Paid).ToString("N2"))</p>
+        </section>
+    }
+</div>
+
+<section class="card">
+    <form method="get" class="filters">
+        <div class="form-field">
+            <label asp-for="Search">Search</label>
+            <input asp-for="Search" placeholder="Order or request #" />
+        </div>
+        <div class="form-field">
+            <label asp-for="Status">Status</label>
+            <select asp-for="Status">
+                <option value="">All</option>
+                <option value="pending">pending</option>
+                <option value="confirmed">confirmed</option>
+                <option value="processing">processing</option>
+                <option value="shipped">shipped</option>
+                <option value="completed">completed</option>
+                <option value="cancelled">cancelled</option>
+            </select>
+        </div>
+        <button type="submit">Apply</button>
+    </form>
+
+    @if (Model.OrdersTable.Rows.Count == 0)
+    {
+        <p class="empty">No orders match your filters.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Order</th>
+                        <th>Request</th>
+                        <th>Agreed total</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (DataRow order in Model.OrdersTable.Rows)
+                    {
+                        <tr>
+                            <td>#@order["order_id"]</td>
+                            <td>#@order["request_id"]</td>
+                            <td>@order["currency"] @Convert.ToDecimal(order["total_value"]).ToString("N2")</td>
+                            <td><span class="status-badge">@order["status"]</span></td>
+                            <td><a asp-page="Details" asp-route-id="@order["order_id"]">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

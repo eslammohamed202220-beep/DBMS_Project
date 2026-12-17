@@ -1,0 +1,80 @@
+@page
+@model DBMS_Project.Pages.Account.MyAccountModel
+@{
+    ViewData["Title"] = "My account";
+}
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="error-notice" role="alert">@Model.ErrorMessage</div>
+}
+
+<section class="card">
+    <p><span class="status-badge">@Model.UserRole</span> @Model.FirstName @Model.LastName</p>
+    @if (Model.UserRole == "employee")
+    {
+        <p>Job title: @Model.JobTitle · Hired: @Model.HireDate?.ToString("d")</p>
+    }
+
+    <form method="post" asp-page-handler="Save">
+        <div class="profile-fields" data-current-role="@Model.UserRole">
+            <div class="form-grid">
+                <div class="form-field"><label asp-for="FirstName">First name</label><input asp-for="FirstName" required /></div>
+                <div class="form-field"><label asp-for="LastName">Last name</label><input asp-for="LastName" required /></div>
+                <div class="form-field"><label asp-for="Email">Email</label><input asp-for="Email" type="email" required /></div>
+                <div class="form-field"><label asp-for="Phone">Phone</label><input asp-for="Phone" /></div>
+            </div>
+
+            <section data-profile-role="buyer">
+                <p class="muted">Buyer address</p>
+                <div class="form-grid">
+                    <div class="form-field"><label asp-for="Country">Country</label><input asp-for="Country" /></div>
+                    <div class="form-field"><label asp-for="City">City</label><input asp-for="City" /></div>
+                    <div class="form-field"><label asp-for="Street">Street</label><input asp-for="Street" /></div>
+                    <div class="form-field"><label asp-for="PostalCode">Postal code</label><input asp-for="PostalCode" /></div>
+                </div>
+            </section>
+
+            <section data-profile-role="supplier">
+                <p class="muted">Supplier details</p>
+                <div class="form-field"><label asp-for="CompanyName">Company name</label><input asp-for="CompanyName" /></div>
+                <div class="form-field"><label asp-for="BusinessAddress">Business address</label><input asp-for="BusinessAddress" /></div>
+            </section>
+        </div>
+
+        <button type="submit">Save details</button>
+    </form>
+</section>
+
+<div class="actions">
+    <button type="button" data-dialog="password-dialog">Change password</button>
+    <form method="post" asp-page="Logout">
+        <button type="submit" class="secondary">Sign out</button>
+    </form>
+</div>
+
+<dialog id="password-dialog" aria-labelledby="password-title" data-reopen="@((Model.OpenDialog == "password-dialog").ToString().ToLowerInvariant())">
+    <h2 id="password-title">Change password</h2>
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage) && Model.OpenDialog == "password-dialog")
+    {
+        <div class="error-notice">@Model.ErrorMessage</div>
+    }
+    <form method="post" asp-page-handler="ChangePassword">
+        <div class="form-field">
+            <label asp-for="CurrentPassword">Current password</label>
+            <input asp-for="CurrentPassword" type="password" required />
+        </div>
+        <div class="form-field">
+            <label asp-for="NewPassword">New password</label>
+            <input asp-for="NewPassword" type="password" required minlength="6" />
+        </div>
+        <div class="form-field">
+            <label asp-for="ConfirmNewPassword">Confirm password</label>
+            <input asp-for="ConfirmNewPassword" type="password" required minlength="6" />
+        </div>
+        <div class="dialog-actions">
+            <button type="button" class="secondary" data-close-dialog>Cancel</button>
+            <button type="submit">Change password</button>
+        </div>
+    </form>
+</dialog>

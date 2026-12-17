@@ -1,0 +1,27 @@
+@using System.Data
+@model DataTable
+<div class="table-scroll">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th>Quantity</th>
+                <th>Material</th>
+                <th>Design</th>
+                <th>Dimensions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (DataRow item in Model.Rows)
+            {
+                <tr>
+                    <td>@item["description"]</td>
+                    <td>@item["quantity"]</td>
+                    <td>@item["material"]</td>
+                    <td>@item["design"]</td>
+                    <td>@item["length"] × @item["width"] × @item["height"] @item["dimension_unit"]</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

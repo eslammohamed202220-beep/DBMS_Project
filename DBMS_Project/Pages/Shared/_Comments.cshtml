@@ -1,0 +1,16 @@
+@using System.Data
+@model DataTable
+@if (Model.Rows.Count == 0)
+{
+    <p class="muted">No comments yet.</p>
+}
+else
+{
+    @foreach (DataRow comment in Model.Rows)
+    {
+        <article class="comment">
+            <small>@comment["author"] · @Convert.ToDateTime(comment["comment_date"]).ToString("g") · @comment["audience"]</small>
+            <p>@comment["content"]</p>
+        </article>
+    }
+}

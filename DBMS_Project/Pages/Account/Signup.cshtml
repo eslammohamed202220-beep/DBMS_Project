@@ -1,0 +1,74 @@
+@page
+@model DBMS_Project.Pages.Account.SignupModel
+@{
+    ViewData["Title"] = "Create account";
+}
+<section class="card auth-card">
+    <p class="muted">Join as a buyer or supplier.</p>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="error-notice" role="alert">@Model.ErrorMessage</div>
+    }
+
+    <form method="post">
+        <div class="form-field">
+            <label asp-for="Role">Account type</label>
+            <select asp-for="Role" id="Input_Role">
+                <option value="buyer">Buyer</option>
+                <option value="supplier">Supplier</option>
+            </select>
+        </div>
+
+        <div class="profile-fields" data-current-role="@Model.Role">
+            <div class="form-grid">
+                <div class="form-field">
+                    <label asp-for="FirstName">First name</label>
+                    <input asp-for="FirstName" required />
+                </div>
+                <div class="form-field">
+                    <label asp-for="LastName">Last name</label>
+                    <input asp-for="LastName" required />
+                </div>
+                <div class="form-field">
+                    <label asp-for="Email">Email</label>
+                    <input asp-for="Email" type="email" required />
+                </div>
+                <div class="form-field">
+                    <label asp-for="Phone">Phone</label>
+                    <input asp-for="Phone" required />
+                </div>
+            </div>
+
+            <section data-profile-role="buyer">
+                <p class="muted">Buyer address</p>
+                <div class="form-grid">
+                    <div class="form-field"><label asp-for="Country">Country</label><input asp-for="Country" /></div>
+                    <div class="form-field"><label asp-for="City">City</label><input asp-for="City" /></div>
+                    <div class="form-field"><label asp-for="Street">Street</label><input asp-for="Street" /></div>
+                    <div class="form-field"><label asp-for="PostalCode">Postal code</label><input asp-for="PostalCode" /></div>
+                </div>
+            </section>
+
+            <section data-profile-role="supplier">
+                <p class="muted">Supplier details</p>
+                <div class="form-field"><label asp-for="CompanyName">Company name</label><input asp-for="CompanyName" /></div>
+                <div class="form-field"><label asp-for="BusinessAddress">Business address</label><input asp-for="BusinessAddress" /></div>
+            </section>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="Password">Password</label>
+            <input asp-for="Password" type="password" required minlength="6" autocomplete="new-password" />
+        </div>
+        <div class="form-field">
+            <label asp-for="ConfirmPassword">Confirm password</label>
+            <input asp-for="ConfirmPassword" type="password" required minlength="6" autocomplete="new-password" />
+        </div>
+
+        <div class="actions">
+            <button type="submit">Create account</button>
+            <a asp-page="Login">Cancel</a>
+        </div>
+    </form>
+</section>
