@@ -1,0 +1,148 @@
+@page
+@model DBMS_Project.Pages.Admin.DashboardReportsModel
+@using System.Data
+@{
+    ViewData["Title"] = "Dashboard & Reports";
+}
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="error-notice" role="alert">@Model.ErrorMessage</div>
+}
+
+@if (Model.IsAdmin)
+{
+    <div class="actions">
+        <button type="button" data-dialog="validity-dialog">Quotation validity settings (@Model.ValidityDays days)</button>
+    </div>
+}
+
+<p class="muted">Overview covers non-cancelled orders created in the selected date range and their completed receipts to date. Each currency is separate.</p>
+
+<div class="cards">
+    @foreach (DataRow total in Model.TotalsTable.Rows)
+    {
+        <section class="card">
+            <h2>@total["currency"]</h2>
+            <p>Sales <strong>@Convert.ToDecimal(total["total_sales"]).ToString("N2")</strong></p>
+            <p>Received @Convert.ToDecimal(total["total_paid"]).ToString("N2")</p>
+            <p>Outstanding @Convert.ToDecimal(total["total_balance"]).ToString("N2")</p>
+        </section>
+    }
+</div>
+
+<section class="card">
+    <form method="get" class="filters">
+        <div class="form-field">
+            <label asp-for="Mode">Report</label>
+            <select asp-for="Mode">
+                <option value="Orders">Orders</option>
+                <option value="Payments">Payments</option>
+                <option value="Shipments">Shipments &amp; Customs</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label asp-for="From">From</label>
+            <input asp-for="From" type="date" />
+        </div>
+        <div class="form-field">
+            <label asp-for="To">To</label>
+            <input asp-for="To" type="date" />
+        </div>
+        <div class="form-field">
+            <label asp-for="Status">Status (selected report)</label>
+            <input asp-for="Status" placeholder="All statuses" />
+        </div>
+        <button type="submit">Apply</button>
+    </form>
+
+    <p class="muted">Orders use order date, payments use payment date, and shipments use the associated order date.</p>
+
+    @if (Model.RowsTable.Rows.Count == 0)
+    {
+        <p class="empty">No results match the selected filters.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Record</th>
+                        <th>Order</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Amount</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (DataRow row in Model.RowsTable.Rows)
+                    {
+                        <tr>
+                            <td>#@row["record_id"]</td>
+                            <td>#@row["order_id"]</td>
+                            <td>@Convert.ToDateTime(row["record_date"]).ToString("d")</td>
+                            <td>@row["status"]</td>
+                            <td>
+                                @if (row["amount"] != DBNull.Value)
+                                {
+                                    @($"{row["currency"]} {Convert.ToDecimal(row["amount"]):N2}")
+                                }
+                            </td>
+                            <td>@row["details"]</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="card">
+    <h2>Shipments by status · count</h2>
+    <p class="muted">For orders created in the selected date range.</p>
+    @{
+        int maxCount = 1;
+        foreach (DataRow row in Model.ShippingCountsTable.Rows)
+        {
+            int c = Convert.ToInt32(row["shipment_count"]);
+            if (c > maxCount) maxCount = c;
+        }
+    }
+    @if (Model.ShippingCountsTable.Rows.Count == 0)
+    {
+        <p class="empty">No shipments in this period.</p>
+    }
+    else
+    {
+        @foreach (DataRow row in Model.ShippingCountsTable.Rows)
+        {
+            int count = Convert.ToInt32(row["shipment_count"]);
+            decimal widthPct = 100m * count / maxCount;
+            <div class="chart-row">
+                <span>@row["status"]</span>
+                <div class="chart-bar" style="width:@widthPct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                <span>@count</span>
+            </div>
+        }
+    }
+</section>
+
+@if (Model.IsAdmin)
+{
+    <dialog id="validity-dialog" aria-labelledby="validity-dialog-title" data-reopen="@((Model.OpenDialog == "validity-dialog").ToString().ToLowerInvariant())">
+        <h2 id="validity-dialog-title">Quotation validity</h2>
+        <form method="post" asp-page-handler="SaveValidity">
+            <div class="form-field">
+                <label asp-for="ValidityDays">Validity period (days)</label>
+                <input asp-for="ValidityDays" type="number" min="1" max="3650" required />
+            </div>
+            <p>Applied when a new quotation is issued. Existing expiry dates are preserved.</p>
+            <div class="dialog-actions">
+                <button type="button" class="secondary" data-close-dialog>Cancel</button>
+                <button type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+}

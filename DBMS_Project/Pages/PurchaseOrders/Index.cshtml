@@ -1,0 +1,71 @@
+@page
+@model DBMS_Project.Pages.PurchaseOrders.IndexModel
+@using System.Data
+@using DBMS_Project.Models
+@{
+    ViewData["Title"] = "Purchase orders";
+}
+
+<div class="cards">
+    @foreach (var item in Model.TotalsByCurrency)
+    {
+        <section class="card">
+            <h2>@item.Key · filtered purchase orders</h2>
+            <strong>@item.Value.Total.ToString("N2")</strong>
+            <p>@item.Value.Count orders · @item.Value.Completed completed</p>
+        </section>
+    }
+</div>
+
+<section class="card">
+    <form method="get" class="filters">
+        <div class="form-field">
+            <label asp-for="Search">Search</label>
+            <input asp-for="Search" placeholder="PO # or supplier" />
+        </div>
+        <div class="form-field">
+            <label asp-for="Status">Production status</label>
+            <select asp-for="Status">
+                <option value="">All</option>
+                @foreach (string st in DB.ProductionStatuses)
+                {
+                    <option value="@st">@st</option>
+                }
+            </select>
+        </div>
+        <button type="submit">Apply</button>
+    </form>
+
+    @if (Model.PurchaseOrdersTable.Rows.Count == 0)
+    {
+        <p class="empty">No purchase orders match your filters.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>PO</th>
+                        <th>Supplier</th>
+                        <th>Agreed total</th>
+                        <th>Production status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (DataRow po in Model.PurchaseOrdersTable.Rows)
+                    {
+                        <tr>
+                            <td>#@po["po_id"]</td>
+                            <td>@po["company_name"]</td>
+                            <td>@po["currency"] @Convert.ToDecimal(po["total_cost"]).ToString("N2")</td>
+                            <td><span class="status-badge">@po["production_status"]</span></td>
+                            <td><a asp-page="Details" asp-route-id="@po["po_id"]">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,57 @@
+@page
+@model DBMS_Project.Pages.Requests.CreateModel
+@{
+    ViewData["Title"] = "New request";
+}
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="error-notice" role="alert">@Model.ErrorMessage</div>
+}
+
+<section class="card">
+    <form method="post">
+        <div class="form-grid">
+            <div class="form-field">
+                <label asp-for="Deadline">Required by</label>
+                <input asp-for="Deadline" type="date" required />
+            </div>
+            <div class="form-field">
+                <label asp-for="Notes">Notes</label>
+                <textarea asp-for="Notes"></textarea>
+            </div>
+        </div>
+
+        <h2>Requested items</h2>
+        <p class="muted">All dimensions are in mm.</p>
+
+        <div id="request-lines">
+            @for (int i = 0; i < Model.Lines.Count; i++)
+            {
+                <fieldset class="request-line">
+                    <legend>Item @(i + 1)</legend>
+                    <div class="form-grid">
+                        <div class="form-field"><label asp-for="Lines[i].Description">Description</label><input asp-for="Lines[i].Description" required /></div>
+                        <div class="form-field"><label asp-for="Lines[i].Quantity">Quantity</label><input asp-for="Lines[i].Quantity" type="number" min="1" required /></div>
+                        <div class="form-field"><label asp-for="Lines[i].Material">Material</label><input asp-for="Lines[i].Material" required /></div>
+                        <div class="form-field"><label asp-for="Lines[i].Design">Design / specifications</label><input asp-for="Lines[i].Design" required /></div>
+                        <div class="form-field"><label asp-for="Lines[i].Length">Length (mm)</label><input asp-for="Lines[i].Length" type="number" step="0.01" min="0.01" required /></div>
+                        <div class="form-field"><label asp-for="Lines[i].Width">Width (mm)</label><input asp-for="Lines[i].Width" type="number" step="0.01" min="0.01" required /></div>
+                        <div class="form-field"><label asp-for="Lines[i].Height">Height (mm)</label><input asp-for="Lines[i].Height" type="number" step="0.01" min="0.01" required /></div>
+                    </div>
+                    <button type="button" class="secondary" data-remove-line>Remove draft line</button>
+                </fieldset>
+            }
+        </div>
+
+        <div class="actions">
+            <button type="button" class="secondary" id="add-request-line">Add line</button>
+            <button type="submit">Submit request</button>
+            <a asp-page="Index">Cancel</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="~/js/request-lines.js" asp-append-version="true"></script>
+}

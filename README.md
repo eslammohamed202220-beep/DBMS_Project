@@ -1,0 +1,49 @@
+# TradeBridge - DBMS Project
+
+ASP.NET Core Razor Pages and SQL Server application for managing buyer requests, supplier quotations, sales orders, purchase orders, payments, shipments, and reports.
+
+## Setup
+
+### 1. Database
+
+1. Create a new database in SQL Server Management Studio (SSMS) named `Project_206`.
+2. Select `Project_206` and execute `DBMS_Project/Database/FullDatabaseSetup.sql` to create all tables, constraints, triggers, and sample data.
+
+Alternatively, you can run the individual scripts in order:
+- `000_CreateEmpty.sql`
+- `001_WebAlignment.sql`
+- `002_ContractIntegrity.sql`
+- `SeedDemoData.sql`
+
+### 2. Connection String
+
+Update `DBMS_Project/appsettings.json` with your SQL Server instance name:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Data Source=localhost; Initial Catalog=Project_206; Integrated Security=True; Trust Server Certificate=True"
+  }
+}
+```
+
+### 3. Run
+
+```powershell
+cd DBMS_Project
+dotnet run --launch-profile http
+```
+
+Open `http://localhost:5277`.
+
+## Sample Accounts
+
+Password for all sample accounts: `Password123`
+
+| Role | Email |
+| --- | --- |
+| Admin | `admin@tradebridge.test` |
+| Employee | `employee@tradebridge.test` |
+| Buyer | `buyer@tradebridge.test` |
+| Supplier 1 | `supplier1@tradebridge.test` |
+| Supplier 2 | `supplier2@tradebridge.test` |

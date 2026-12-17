@@ -1,0 +1,67 @@
+@page
+@model DBMS_Project.Pages.Requests.IndexModel
+@using System.Data
+@{
+    ViewData["Title"] = "Requests";
+}
+
+@if (Model.IsBuyer)
+{
+    <div class="actions">
+        <a class="button" asp-page="Create">New request</a>
+    </div>
+}
+
+<section class="card">
+    <form method="get" class="filters">
+        <div class="form-field">
+            <label asp-for="Search">Search</label>
+            <input asp-for="Search" placeholder="Request number or item" />
+        </div>
+        <div class="form-field">
+            <label asp-for="Status">Status</label>
+            <select asp-for="Status">
+                <option value="">All</option>
+                <option value="pending">pending</option>
+                <option value="assigned">assigned</option>
+                <option value="quoted">quoted</option>
+                <option value="closed">closed</option>
+                <option value="cancelled">cancelled</option>
+            </select>
+        </div>
+        <button type="submit">Apply</button>
+    </form>
+
+    @if (Model.RequestsTable.Rows.Count == 0)
+    {
+        <p class="empty">No requests match your filters.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Request</th>
+                        <th>Items</th>
+                        <th>Deadline</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (DataRow req in Model.RequestsTable.Rows)
+                    {
+                        <tr>
+                            <td>#@req["request_id"]</td>
+                            <td>@req["items_summary"]</td>
+                            <td>@Convert.ToDateTime(req["deadline"]).ToString("d")</td>
+                            <td><span class="status-badge">@req["status"]</span></td>
+                            <td><a asp-page="Details" asp-route-id="@req["request_id"]">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

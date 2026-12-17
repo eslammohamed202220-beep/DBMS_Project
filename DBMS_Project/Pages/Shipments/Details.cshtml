@@ -1,0 +1,159 @@
+@page "{id:int}"
+@model DBMS_Project.Pages.Shipments.DetailsModel
+@using System.Data
+@using DBMS_Project.Models
+@{
+    ViewData["Title"] = $"Shipment #{Model.Id}";
+}
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="error-notice" role="alert">@Model.ErrorMessage</div>
+}
+
+<section class="card">
+    <h2>@Model.Carrier · @Model.TrackingNumber</h2>
+    <p>@Model.Origin → @Model.Destination</p>
+    <p>
+        Order #@Model.OrderId ·
+        ETA @(Model.Eta.HasValue ? Model.Eta.Value.ToString("d") : "Not recorded") ·
+        <span class="status-badge">@Model.Status</span>
+    </p>
+    @if (Model.CanManageShipping)
+    {
+        <div class="actions">
+            <button type="button" data-dialog="tracking-dialog">Add tracking event</button>
+            <button type="button" data-dialog="customs-dialog">Add customs record</button>
+            <button type="button" data-dialog="employee-dialog">Assign employee</button>
+        </div>
+    }
+</section>
+
+<section class="card">
+    <h2>Tracking timeline (UTC)</h2>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th>Recorded by</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (DataRow item in Model.EventsTable.Rows)
+                {
+                    <tr>
+                        <td>@Convert.ToDateTime(item["update_time"]).ToString("g")</td>
+                        <td>@item["location"]</td>
+                        <td>@item["status"]</td>
+                        <td>@item["recorded_by"]</td>
+                        <td>@item["notes"]</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card">
+    <h2>Customs declarations</h2>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Declaration</th>
+                    <th>Direction</th>
+                    <th>Clearance status</th>
+                    <th>Recorded (UTC)</th>
+                    <th>Recorded by</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (DataRow item in Model.CustomsTable.Rows)
+                {
+                    <tr>
+                        <td>@item["declaration_ref"]</td>
+                        <td>@item["direction"]</td>
+                        <td>@item["clearance_status"]</td>
+                        <td>@(item["recorded_at"] == DBNull.Value ? "Not recorded" : Convert.ToDateTime(item["recorded_at"]).ToString("g"))</td>
+                        <td>@item["recorded_by"]</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@if (Model.CanManageShipping)
+{
+    <dialog id="tracking-dialog" aria-labelledby="tracking-dialog-title" data-reopen="@((Model.OpenDialog == "tracking-dialog").ToString().ToLowerInvariant())">
+        <h2 id="tracking-dialog-title">Add tracking event</h2>
+        <form method="post" asp-page-handler="AddEvent">
+            <div class="form-field">
+                <label asp-for="EventStatus">Status</label>
+                <select asp-for="EventStatus">
+                    @foreach (string st in DB.ShipmentStatuses)
+                    {
+                        <option value="@st">@st</option>
+                    }
+                </select>
+            </div>
+            <div class="form-field"><label asp-for="EventLocation">Location</label><input asp-for="EventLocation" required /></div>
+            <div class="form-field"><label asp-for="EventTime">Event time (UTC)</label><input asp-for="EventTime" type="datetime-local" required /></div>
+            <div class="form-field"><label asp-for="EventNotes">Notes</label><input asp-for="EventNotes" /></div>
+            <div class="dialog-actions">
+                <button type="button" class="secondary" data-close-dialog>Cancel</button>
+                <button type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="customs-dialog" aria-labelledby="customs-dialog-title" data-reopen="@((Model.OpenDialog == "customs-dialog").ToString().ToLowerInvariant())">
+        <h2 id="customs-dialog-title">Add customs declaration</h2>
+        <form method="post" asp-page-handler="AddCustoms">
+            <div class="form-field"><label asp-for="DeclarationRef">Declaration reference</label><input asp-for="DeclarationRef" required /></div>
+            <div class="form-field">
+                <label asp-for="CustomsDirection">Direction</label>
+                <select asp-for="CustomsDirection">
+                    <option value="export">Export</option>
+                    <option value="import">Import</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label asp-for="CustomsStatus">Clearance status</label>
+                <select asp-for="CustomsStatus">
+                    @foreach (string st in DB.CustomsStatuses)
+                    {
+                        <option value="@st">@st</option>
+                    }
+                </select>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="secondary" data-close-dialog>Cancel</button>
+                <button type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="employee-dialog" aria-labelledby="employee-dialog-title" data-reopen="@((Model.OpenDialog == "employee-dialog").ToString().ToLowerInvariant())">
+        <h2 id="employee-dialog-title">Assign shipping employee</h2>
+        <form method="post" asp-page-handler="AssignEmployee">
+            <div class="form-field">
+                <label for="employeeId">Employee</label>
+                <select id="employeeId" name="employeeId">
+                    @foreach (DataRow emp in Model.ShippingEmployeesTable.Rows)
+                    {
+                        <option value="@emp["emp_id"]">@emp["full_name"]</option>
+                    }
+                </select>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="secondary" data-close-dialog>Cancel</button>
+                <button type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+}

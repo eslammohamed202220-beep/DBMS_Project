@@ -1,0 +1,231 @@
+@page "{id:int}"
+@model DBMS_Project.Pages.Requests.DetailsModel
+@using System.Data
+@{
+    ViewData["Title"] = $"Request #{Model.Id}";
+}
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="error-notice" role="alert">@Model.ErrorMessage</div>
+}
+
+<section class="card">
+    <p><span class="status-badge">@Model.Status</span> · Deadline @Model.Deadline.ToString("d")</p>
+    <p>@Model.Notes</p>
+    <h2>Requested items</h2>
+    <p class="muted">Dimensions in mm (legacy units shown per item).</p>
+    <partial name="_Items" model="Model.ItemsTable" />
+</section>
+
+@if (Model.IsRequestsStaff || Model.IsSupplier)
+{
+    <section class="card">
+        <h2>@(Model.IsSupplier ? "Your complete-request offers" : "Supplier offers · complete request")</h2>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Offer</th>
+                        <th>Supplier</th>
+                        <th>Total</th>
+                        <th>Availability</th>
+                        <th>Production</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (DataRow offer in Model.OffersTable.Rows)
+                    {
+                        <tr>
+                            <td>#@offer["supplier_quote_id"]</td>
+                            <td>@offer["company_name"]</td>
+                            <td>@offer["currency"] @Convert.ToDecimal(offer["price"]).ToString("N2")</td>
+                            <td>@offer["availability"]</td>
+                            <td>@offer["production_time"] days</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.Status != "closed" && Model.Status != "cancelled")
+        {
+            <div class="actions">
+                @if (Model.IsSupplier)
+                {
+                    <button type="button" data-dialog="offer-dialog">Submit complete-request offer</button>
+                }
+                @if (Model.IsRequestsStaff)
+                {
+                    <button type="button" data-dialog="assign-dialog">Assign supplier</button>
+                    <button type="button" data-dialog="quote-dialog">Issue quotation</button>
+                }
+            </div>
+        }
+
+        @if (Model.IsRequestsStaff)
+        {
+            var assignedNames = new List<string>();
+            foreach (DataRow row in Model.AssignedSuppliersTable.Rows)
+            {
+                assignedNames.Add(row["company_name"].ToString() ?? "");
+            }
+            <p>Assigned: @(assignedNames.Count > 0 ? string.Join(", ", assignedNames) : "None yet")</p>
+        }
+    </section>
+}
+
+@if (!Model.IsSupplier)
+{
+    <section class="card">
+        <h2>Company quotation history</h2>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Quotation</th>
+                        <th>Agreed total</th>
+                        <th>Issued (UTC)</th>
+                        <th>Expires (UTC)</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (DataRow quote in Model.QuotationsTable.Rows)
+                    {
+                        int qId = Convert.ToInt32(quote["quotation_id"]);
+                        string qStatus = quote["status"].ToString() ?? "";
+                        DateTime validUntil = Convert.ToDateTime(quote["valid_until"]);
+                        decimal sellingPrice = Convert.ToDecimal(quote["selling_price"]);
+                        string currency = quote["currency"].ToString() ?? "";
+
+                        <tr>
+                            <td>#@qId</td>
+                            <td>@currency @sellingPrice.ToString("N2")</td>
+                            <td>@Convert.ToDateTime(quote["quote_date"]).ToString("g")</td>
+                            <td>@validUntil.ToString("g")</td>
+                            <td>@qStatus</td>
+                            <td>
+                                @if (Model.IsBuyer && qStatus == "pending" && validUntil > DateTime.UtcNow && Model.Status != "closed")
+                                {
+                                    <button type="button" data-dialog="decision-@qId">Review decision</button>
+                                    <dialog id="decision-@qId" aria-labelledby="decision-title-@qId">
+                                        <h2 id="decision-title-@qId">Decide on quotation #@qId</h2>
+                                        <p>@currency @sellingPrice.ToString("N2") for the complete request. Acceptance creates the sales order.</p>
+                                        <form method="post" asp-page-handler="Decide">
+                                            <input type="hidden" name="quotationId" value="@qId" />
+                                            <label><input type="checkbox" name="confirmed" value="true" required /> I confirm this decision.</label>
+                                            <div class="dialog-actions">
+                                                <button type="button" class="secondary" data-close-dialog>Cancel</button>
+                                                <button type="submit" name="approve" value="false" class="secondary">Reject</button>
+                                                <button type="submit" name="approve" value="true">Approve</button>
+                                            </div>
+                                        </form>
+                                    </dialog>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+<section class="card">
+    <h2>Comments</h2>
+    <p class="muted">Keep supplier costs in offers. Shared comments must not contain internal prices.</p>
+    <partial name="_Comments" model="Model.CommentsTable" />
+    <form method="post" asp-page-handler="Comment">
+        <div class="form-field">
+            <label asp-for="CommentBody">Message</label>
+            <textarea asp-for="CommentBody" required></textarea>
+        </div>
+        @if (Model.IsRequestsStaff)
+        {
+            <div class="form-grid">
+                <div class="form-field">
+                    <label asp-for="CommentAudience">Audience</label>
+                    <select asp-for="CommentAudience">
+                        <option value="buyer">Buyer and staff</option>
+                        <option value="internal">Staff only</option>
+                        <option value="supplier">Selected supplier and staff</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label asp-for="CommentSupplierId">Supplier (for supplier audience)</label>
+                    <select asp-for="CommentSupplierId">
+                        <option value="">Select supplier</option>
+                        @foreach (DataRow sup in Model.AssignedSuppliersTable.Rows)
+                        {
+                            <option value="@sup["supplier_id"]">@sup["company_name"]</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        }
+        <button type="submit">Add comment</button>
+    </form>
+</section>
+
+@if (Model.IsSupplier)
+{
+    <dialog id="offer-dialog" aria-labelledby="offer-dialog-title" data-reopen="@((Model.OpenDialog == "offer-dialog").ToString().ToLowerInvariant())">
+        <h2 id="offer-dialog-title">Complete-request offer</h2>
+        <form method="post" asp-page-handler="SubmitOffer">
+            <div class="form-field"><label asp-for="OfferTotal">Total for all requested items</label><input asp-for="OfferTotal" type="number" step="0.01" min="0" required /></div>
+            <div class="form-field"><label asp-for="OfferCurrency">Currency (3-letter code)</label><input asp-for="OfferCurrency" maxlength="3" required /></div>
+            <div class="form-field"><label asp-for="OfferAvailability">Availability</label><input asp-for="OfferAvailability" required /></div>
+            <div class="form-field"><label asp-for="OfferProductionDays">Production time (days)</label><input asp-for="OfferProductionDays" type="number" min="0" required /></div>
+            <div class="dialog-actions">
+                <button type="button" class="secondary" data-close-dialog>Cancel</button>
+                <button type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+}
+
+@if (Model.IsRequestsStaff)
+{
+    <dialog id="assign-dialog" aria-labelledby="assign-dialog-title" data-reopen="@((Model.OpenDialog == "assign-dialog").ToString().ToLowerInvariant())">
+        <h2 id="assign-dialog-title">Assign supplier</h2>
+        <form method="post" asp-page-handler="AssignSupplier">
+            <div class="form-field">
+                <label for="supplierId">Supplier</label>
+                <select name="supplierId" id="supplierId">
+                    @foreach (DataRow sup in Model.AllSuppliersTable.Rows)
+                    {
+                        <option value="@sup["supplier_id"]">@sup["company_name"]</option>
+                    }
+                </select>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="secondary" data-close-dialog>Cancel</button>
+                <button type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="quote-dialog" aria-labelledby="quote-dialog-title" data-reopen="@((Model.OpenDialog == "quote-dialog").ToString().ToLowerInvariant())">
+        <h2 id="quote-dialog-title">Issue company quotation</h2>
+        <form method="post" asp-page-handler="IssueQuotation">
+            <div class="form-field">
+                <label asp-for="QuoteOfferId">Selected whole-request supplier offer</label>
+                <select asp-for="QuoteOfferId" required>
+                    @foreach (DataRow offer in Model.OffersTable.Rows)
+                    {
+                        <option value="@offer["supplier_quote_id"]">#@offer["supplier_quote_id"] · @offer["company_name"] · @offer["currency"] @Convert.ToDecimal(offer["price"]).ToString("N2")</option>
+                    }
+                </select>
+            </div>
+            <div class="form-field"><label asp-for="QuoteTotal">Complete-request selling total</label><input asp-for="QuoteTotal" type="number" step="0.01" min="0" required /></div>
+            <div class="form-field"><label asp-for="QuoteCurrency">Currency (must match selected offer)</label><input asp-for="QuoteCurrency" maxlength="3" required /></div>
+            <p class="muted">Expiry is calculated from the saved validity period when issued.</p>
+            <div class="dialog-actions">
+                <button type="button" class="secondary" data-close-dialog>Cancel</button>
+                <button type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+}

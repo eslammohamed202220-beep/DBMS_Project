@@ -1,0 +1,39 @@
+@page "{id:int}"
+@model DBMS_Project.Pages.PurchaseOrders.DetailsModel
+@using DBMS_Project.Models
+@{
+    ViewData["Title"] = $"Purchase order #{Model.Id}";
+}
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="error-notice" role="alert">@Model.ErrorMessage</div>
+}
+
+<section class="card">
+    <h2>@Model.SupplierName</h2>
+    <p>Order #@Model.OrderId · Request #@Model.RequestId</p>
+    <h2>Agreed purchasing total: @Model.Currency @Model.TotalCost.ToString("N2")</h2>
+    <p><span class="status-badge">@Model.Status</span></p>
+    <partial name="_Items" model="Model.ItemsTable" />
+    <button type="button" data-dialog="production-dialog">Update production status</button>
+</section>
+
+<dialog id="production-dialog" aria-labelledby="production-dialog-title" data-reopen="@((Model.OpenDialog == "production-dialog").ToString().ToLowerInvariant())">
+    <h2 id="production-dialog-title">Update production</h2>
+    <form method="post" asp-page-handler="UpdateProduction">
+        <div class="form-field">
+            <label asp-for="Status">Production status</label>
+            <select asp-for="Status">
+                @foreach (string st in DB.ProductionStatuses)
+                {
+                    <option value="@st">@st</option>
+                }
+            </select>
+        </div>
+        <div class="dialog-actions">
+            <button type="button" class="secondary" data-close-dialog>Cancel</button>
+            <button type="submit">Save</button>
+        </div>
+    </form>
+</dialog>
