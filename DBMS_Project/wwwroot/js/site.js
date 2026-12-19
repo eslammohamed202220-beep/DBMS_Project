@@ -1,4 +1,3 @@
-// Native dialogs provide keyboard focus trapping; failed forms reopen on reload.
 document.addEventListener('click', event => {
     const opener = event.target.closest('[data-dialog]');
     if (opener) { const dialog = document.getElementById(opener.dataset.dialog); if (dialog) { dialog.opener = opener; dialog.showModal(); } }
@@ -12,7 +11,6 @@ document.querySelectorAll('dialog').forEach(dialog => {
     if (dialog.dataset.reopen === 'true') dialog.showModal();
 });
 
-// Display only the profile fields relevant to the selected or existing subtype.
 const roleSelect = document.getElementById('Input_Role');
 function showProfileFields() {
     document.querySelectorAll('.profile-fields').forEach(container => {

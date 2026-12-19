@@ -5,16 +5,11 @@ using System.Text;
 
 namespace DBMS_Project.Models
 {
-    // =========================================================================
-    // Simple Database Helper Class (follows the CIE206 Lab 7 ADO.NET pattern)
-    // All SQL queries and database operations live here in one easy-to-read file.
-    // Uses SqlConnection, SqlCommand, Parameters.AddWithValue, and DataTable.
-    // =========================================================================
+  
     public class DB
     {
         private readonly string conString;
 
-        // Allowed values used across dropdowns and validation checks
         public static readonly string[] AllPermissions =
             { "administrator", "requests", "purchasing", "shipping", "payments", "reports" };
 
@@ -32,29 +27,22 @@ namespace DBMS_Project.Models
 
         public DB(IConfiguration configuration)
         {
-            // Reads the connection string from appsettings.json (or uses the default below)
             conString = configuration.GetConnectionString("DefaultConnection")
                 ?? "Data Source=localhost; Initial Catalog=Project_206; Integrated Security=True; Trust Server Certificate=True";
         }
 
-        // =====================================================================
-        // 1. BASIC HELPER METHODS (Same style as CIE206 Lab 7)
-        // =====================================================================
-
-        // Hashes a password with SHA-256 so we never store plain-text passwords in SQL
+       
         public string HashPassword(string password)
         {
             byte[] bytes = SHA256.HashData(Encoding.UTF8.GetBytes(password));
             return Convert.ToHexString(bytes);
         }
 
-        // Helper to turn empty/null strings into DBNull.Value for SQL Server
         private static object ToDbValue(string? value)
         {
             return string.IsNullOrWhiteSpace(value) ? DBNull.Value : value.Trim();
         }
 
-        // Runs a SELECT query and returns the result as a DataTable
         public DataTable ExecuteQuery(string query, Dictionary<string, object?>? parameters = null)
         {
             DataTable dt = new DataTable();
@@ -79,7 +67,6 @@ namespace DBMS_Project.Models
             return dt;
         }
 
-        // Runs an INSERT, UPDATE, or DELETE query and returns number of affected rows
         public int ExecuteNonQuery(string query, Dictionary<string, object?>? parameters = null)
         {
             int rows = 0;
@@ -104,7 +91,6 @@ namespace DBMS_Project.Models
             return rows;
         }
 
-        // Runs a query that returns a single value (like COUNT(*) or an ID)
         public object? ExecuteScalar(string query, Dictionary<string, object?>? parameters = null)
         {
             object? result = null;
@@ -129,7 +115,6 @@ namespace DBMS_Project.Models
             return result;
         }
 
-        // Turns common SQL Server error numbers into readable messages
         private static string FormatSqlError(SqlException ex)
         {
             if (ex.Number == 2601 || ex.Number == 2627)
@@ -139,9 +124,6 @@ namespace DBMS_Project.Models
             return ex.Message;
         }
 
-        // =====================================================================
-        // 2. LOGIN, SIGNUP, PROFILE & PERMISSIONS
-        // =====================================================================
 
         public DataRow? CheckLogin(string email, string password)
         {
@@ -243,7 +225,6 @@ namespace DBMS_Project.Models
                 con.Open();
                 tx = con.BeginTransaction();
 
-                // 1) Insert into users table and get the new ID
                 string userSql = @"
                     INSERT INTO dbo.users (user_type, f_name, l_name, email, phone, password_hash)
                     VALUES (@role, @fName, @lName, @email, @phone, @hash);
@@ -258,7 +239,6 @@ namespace DBMS_Project.Models
                 userCmd.Parameters.AddWithValue("@hash", HashPassword(password));
                 int newId = Convert.ToInt32(userCmd.ExecuteScalar());
 
-                // 2) Insert into the matching subtype table (buyers or suppliers)
                 if (role == "buyer")
                 {
                     string buyerSql = @"
@@ -392,10 +372,6 @@ namespace DBMS_Project.Models
 
             return updated == 1 ? null : "Current password is incorrect.";
         }
-
-        // =====================================================================
-        // 3. ADMIN: PEOPLE & PERMISSIONS
-        // =====================================================================
 
         public DataTable GetAllUsers()
         {
@@ -533,10 +509,6 @@ namespace DBMS_Project.Models
                 con.Close();
             }
         }
-
-        // =====================================================================
-        // 4. REQUESTS, SUPPLIER OFFERS & QUOTATIONS
-        // =====================================================================
 
         public DataTable GetRequests(int userId, string role, bool isStaff, string? search, string? status)
         {
@@ -1067,10 +1039,6 @@ namespace DBMS_Project.Models
             }
         }
 
-        // =====================================================================
-        // 6. PURCHASE ORDERS
-        // =====================================================================
-
         public DataRow? GetPurchaseOrderByOrderId(int orderId)
         {
             string query = @"
@@ -1170,10 +1138,6 @@ namespace DBMS_Project.Models
 
             return rows == 1 ? null : "Could not update purchase order.";
         }
-
-        // =====================================================================
-        // 7. SHIPMENTS, TRACKING EVENTS & CUSTOMS
-        // =====================================================================
 
         public int? GetShipmentIdByOrderId(int orderId)
         {
@@ -1415,10 +1379,6 @@ namespace DBMS_Project.Models
             return rows == 1 ? null : "Please choose an employee with shipping permission.";
         }
 
-        // =====================================================================
-        // 8. SUPPLIER PRODUCTS & CATALOGUE OFFERS
-        // =====================================================================
-
         public DataTable GetSupplierProducts(int supplierId)
         {
             string query = @"
@@ -1547,10 +1507,6 @@ namespace DBMS_Project.Models
             return rows == 1 ? null : "Only your own unreferenced products can be deleted.";
         }
 
-        // =====================================================================
-        // 9. COMMENTS (SHARED BY REQUESTS & ORDERS)
-        // =====================================================================
-
         public DataTable GetComments(int? requestId, int? orderId, int userId, string role)
         {
             string query = @"
@@ -1616,10 +1572,6 @@ namespace DBMS_Project.Models
                 return FormatSqlError(ex);
             }
         }
-
-        // =====================================================================
-        // 10. DASHBOARD REPORTS & QUOTATION VALIDITY SETTINGS
-        // =====================================================================
 
         public int GetQuotationValidityDays()
         {
