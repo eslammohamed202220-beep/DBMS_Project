@@ -280,6 +280,9 @@ namespace DBMS_Project.Models
             string? country, string? city, string? street, string? postalCode,
             string? companyName, string? businessAddress)
         {
+            if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) || string.IsNullOrWhiteSpace(email))
+                return "First name, last name, and email are required.";
+
             if (role == "buyer" && (string.IsNullOrWhiteSpace(country) || string.IsNullOrWhiteSpace(city) ||
                 string.IsNullOrWhiteSpace(street) || string.IsNullOrWhiteSpace(postalCode)))
                 return "Buyers must provide their complete address.";
@@ -349,6 +352,9 @@ namespace DBMS_Project.Models
 
         public string? ChangePassword(int userId, string currentPassword, string newPassword)
         {
+            if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
+                return "Current and new password are required.";
+
             if (newPassword.Length < 6)
                 return "New password must be at least 6 characters long.";
 
@@ -383,6 +389,11 @@ namespace DBMS_Project.Models
             string firstName, string lastName, string email, string phone, string password,
             string jobTitle, DateTime hireDate, List<string> permissions)
         {
+            if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName) || string.IsNullOrWhiteSpace(email))
+                return "First name, last name, and email are required.";
+            if (string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(jobTitle))
+                return "Password and job title are required.";
+
             if (hireDate.Date > DateTime.Today)
                 return "Hire date cannot be in the future.";
 
@@ -759,6 +770,9 @@ namespace DBMS_Project.Models
 
         public string? SubmitSupplierOffer(int requestId, int supplierId, decimal total, string currency, string availability, int productionDays)
         {
+            if (string.IsNullOrWhiteSpace(availability))
+                return "Availability is required.";
+
             if (total < 0) return "Total price cannot be negative.";
             if (string.IsNullOrWhiteSpace(currency) || currency.Trim().Length != 3)
                 return "Currency must be a 3-letter code (e.g., EGP, USD).";
@@ -794,6 +808,9 @@ namespace DBMS_Project.Models
 
         public string? IssueQuotation(int requestId, int supplierQuoteId, decimal sellingPrice, string currency)
         {
+            if (string.IsNullOrWhiteSpace(currency))
+                return "Currency is required.";
+
             if (sellingPrice < 0) return "Selling total cannot be negative.";
             string cleanCurrency = currency.Trim().ToUpperInvariant();
 
@@ -986,6 +1003,9 @@ namespace DBMS_Project.Models
 
         public string? RecordPayment(int orderId, decimal amount, string method, DateTime paidAt, string status)
         {
+            if (string.IsNullOrWhiteSpace(method))
+                return "Payment method is required.";
+
             if (amount <= 0) return "Payment amount must be greater than zero.";
             if (!PaymentStatuses.Contains(status)) return "Invalid payment status.";
             if (paidAt.Date > DateTime.Today) return "Payment date cannot be in the future.";
@@ -1137,6 +1157,11 @@ namespace DBMS_Project.Models
 
         public string? CreateShipment(int orderId, int empId, string carrier, string trackingNo, string origin, string destination, DateTime eta)
         {
+            if (string.IsNullOrWhiteSpace(carrier) || string.IsNullOrWhiteSpace(trackingNo))
+                return "Carrier and tracking number are required.";
+            if (string.IsNullOrWhiteSpace(origin) || string.IsNullOrWhiteSpace(destination))
+                return "Origin and destination are required.";
+
             if (eta.Date < DateTime.Today)
                 return "Estimated delivery date cannot be in the past.";
 
@@ -1266,6 +1291,9 @@ namespace DBMS_Project.Models
 
         public string? AddShipmentUpdate(int shipmentId, int empId, string status, string location, DateTime updateTime, string? notes)
         {
+            if (string.IsNullOrWhiteSpace(location))
+                return "Location is required.";
+
             if (!ShipmentStatuses.Contains(status)) return "Invalid tracking status.";
             if (updateTime > DateTime.UtcNow.AddMinutes(5)) return "Tracking time cannot be in the future (UTC).";
 
@@ -1318,6 +1346,9 @@ namespace DBMS_Project.Models
 
         public string? AddCustomsRecord(int shipmentId, int empId, string declarationRef, string direction, string status)
         {
+            if (string.IsNullOrWhiteSpace(declarationRef))
+                return "Declaration reference is required.";
+
             if (!CustomsStatuses.Contains(status)) return "Invalid customs status.";
             if (direction != "export" && direction != "import") return "Direction must be export or import.";
 
@@ -1388,6 +1419,13 @@ namespace DBMS_Project.Models
 
         public string? SaveProduct(int productId, int supplierId, string name, string category, string material, string specifications, decimal basePrice, string baseCurrency)
         {
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(category))
+                return "Product name and category are required.";
+            if (string.IsNullOrWhiteSpace(material) || string.IsNullOrWhiteSpace(specifications))
+                return "Material and specifications are required.";
+            if (string.IsNullOrWhiteSpace(baseCurrency))
+                return "Currency is required.";
+
             if (basePrice < 0) return "Base price cannot be negative.";
             string currency = baseCurrency.Trim().ToUpperInvariant();
             if (currency.Length != 3) return "Currency must be 3 letters (e.g., EGP, USD).";
@@ -1442,6 +1480,9 @@ namespace DBMS_Project.Models
 
         public string? SaveCatalogueOffer(int productId, int supplierId, decimal price, string currency, int leadDays)
         {
+            if (string.IsNullOrWhiteSpace(currency))
+                return "Currency is required.";
+
             if (price < 0) return "Offered price cannot be negative.";
             string cur = currency.Trim().ToUpperInvariant();
             if (cur.Length != 3) return "Currency must be 3 letters (e.g., EGP, USD).";

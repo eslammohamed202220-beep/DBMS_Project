@@ -4,6 +4,8 @@ ASP.NET Core Razor Pages and SQL Server application for managing buyer requests,
 
 ## Setup
 
+You need the .NET 10 SDK and SQL Server (any edition, including LocalDB).
+
 ### 1. Database
 
 1. Create a new database in SQL Server Management Studio (SSMS) named `Project_206`.
@@ -13,7 +15,8 @@ Alternatively, you can run the individual scripts in order:
 - `000_CreateEmpty.sql`
 - `001_WebAlignment.sql`
 - `002_ContractIntegrity.sql`
-- `SeedDemoData.sql`
+- `SeedDemoData.sql` (5 accounts and one finished order)
+- `SeedLargeData.sql` (15 more accounts and 40 more orders, so the lists and reports have real content)
 
 ### 2. Connection String
 
@@ -49,6 +52,16 @@ Password for all sample accounts: `Password123`
 | Buyer | `buyer@tradebridge.test` |
 | Supplier 1 | `supplier1@tradebridge.test` |
 | Supplier 2 | `supplier2@tradebridge.test` |
+
+These accounts belong to the larger data set and have many requests, orders and shipments:
+
+| Role | Email |
+| --- | --- |
+| Admin | `admin@showcase.test` |
+| Employee (all work areas) | `ops@showcase.test` |
+| Employee (payments and reports) | `finance@showcase.test` |
+| Buyer | `buyer@showcase.test` |
+| Supplier | `supplier@showcase.test` |
 
 ## Front End
 
