@@ -41,7 +41,7 @@ namespace DBMS_Project.Pages.Account
                 return Page();
             }
 
-            if (Password.Length < 6)
+            if (string.IsNullOrWhiteSpace(Password) || Password.Length < 6)
             {
                 ErrorMessage = "Password must be at least 6 characters.";
                 return Page();
