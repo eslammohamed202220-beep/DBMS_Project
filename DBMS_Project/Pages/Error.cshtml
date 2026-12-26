@@ -1,13 +1,14 @@
 @page
 @model DBMS_Project.Pages.ErrorModel
 @{
-    ViewData["Title"] = "Unable to complete the request";
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "That didn't go through";
+    ViewData["Lead"] = "Something failed while handling your request. If it keeps happening, check the SQL Server connection in appsettings.json.";
 }
-<section class="card">
-    <p>An unexpected error occurred while processing your request. Please check your SQL Server connection in <code>appsettings.json</code> and try again.</p>
-    @if (Model.ShowRequestId)
-    {
-        <p class="muted">Reference: @Model.RequestId</p>
-    }
-    <a asp-page="/Index">Return to workspace</a>
-</section>
+<div class="actions">
+    <a class="button" asp-page="/Index">Return to workspace</a>
+</div>
+@if (Model.ShowRequestId)
+{
+    <p class="muted">Reference: @Model.RequestId</p>
+}

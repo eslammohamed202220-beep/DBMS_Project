@@ -1,5 +1,210 @@
 @page
 @model DBMS_Project.Pages.IndexModel
 @{
-    ViewData["Title"] = "Home";
+    Layout = null;
 }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+    <title>TradeBridge - One request out, one price back</title>
+    <meta name="description" content="TradeBridge connects buyers with suppliers: send one request, get one quotation, and follow the order to delivery." />
+</head>
+<body class="landing">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+        <partial name="_Brand" />
+        <button type="button" class="navigation-toggle" aria-controls="app-navigation" aria-expanded="false">Menu</button>
+        <div class="topbar-menu" id="app-navigation">
+            <nav class="pill-nav" aria-label="On this page">
+                <a href="#how-it-works">How it works</a>
+                <a href="#sides">Buyers and suppliers</a>
+                <a href="#delivery">Delivery</a>
+                <a href="#access">Who sees what</a>
+            </nav>
+            <div class="topbar-account">
+                <a class="button secondary" asp-page="/Account/Login">Sign in</a>
+                <a class="button" asp-page="/Account/Signup">Create account</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main-content">
+        <section class="hero wrap">
+            <img class="hero-art" src="~/img/hero.webp" alt="Five glass freight containers hoisted on crane cables, each higher than the last, two of them glowing green with cargo" width="1394" height="1230" fetchpriority="high" />
+            <div class="hero-copy">
+                <h1><span>One request out,</span> <span>one price back.</span></h1>
+                <p>Describe the goods you need. TradeBridge takes your request to the right suppliers, compares their offers and sends you a single quotation to approve.</p>
+                <div class="hero-actions">
+                    <a class="button" asp-page="/Account/Signup" asp-route-role="buyer">Start buying</a>
+                    <a class="button secondary" asp-page="/Account/Signup" asp-route-role="supplier">Join as a supplier</a>
+                </div>
+            </div>
+
+            <div class="walkthrough" id="how-it-works">
+                <div class="walkthrough-tabs" role="tablist" aria-label="How a deal moves through TradeBridge">
+                    <button type="button" role="tab" id="tab-request" aria-controls="panel-request" aria-selected="true" class="is-reached">Request</button>
+                    <button type="button" role="tab" id="tab-offers" aria-controls="panel-offers" aria-selected="false" tabindex="-1">Offers</button>
+                    <button type="button" role="tab" id="tab-quotation" aria-controls="panel-quotation" aria-selected="false" tabindex="-1">Quotation</button>
+                    <button type="button" role="tab" id="tab-order" aria-controls="panel-order" aria-selected="false" tabindex="-1">Order</button>
+                    <button type="button" role="tab" id="tab-delivery" aria-controls="panel-delivery" aria-selected="false" tabindex="-1">Delivery</button>
+                </div>
+
+                <div class="walkthrough-panel" role="tabpanel" id="panel-request" aria-labelledby="tab-request">
+                    <div>
+                        <h2>The buyer lists what they need</h2>
+                        <p>Quantity, material, design and exact size for every item, plus the date it's needed by. A drawing shows each item's proportions as you type.</p>
+                    </div>
+                    <div class="sample">
+                        <p class="sample-title">Dining room furniture @Ui.Badge("pending")</p>
+                        <ul>
+                            <li class="item">
+                                <span class="box-drawing" data-length="500" data-width="500" data-height="900" aria-hidden="true"></span>
+                                <div><h3>Dining chairs</h3><p class="muted">Oak, 500 × 500 × 900 mm</p></div>
+                                <p class="item-quantity"><strong>4</strong> pcs</p>
+                            </li>
+                            <li class="item">
+                                <span class="box-drawing" data-length="1600" data-width="900" data-height="750" aria-hidden="true"></span>
+                                <div><h3>Dining tables</h3><p class="muted">Oak, 1600 × 900 × 750 mm</p></div>
+                                <p class="item-quantity"><strong>5</strong> pcs</p>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="walkthrough-panel" role="tabpanel" id="panel-offers" aria-labelledby="tab-offers" hidden>
+                    <div>
+                        <h2>Suppliers price the whole request</h2>
+                        <p>Our team assigns suppliers who can make the goods. Each one offers a total price, availability and production time, and never sees a competitor's offer.</p>
+                    </div>
+                    <div class="sample">
+                        <p class="sample-title">Two offers received @Ui.Badge("assigned")</p>
+                        <div class="sample-row"><span class="person"><span class="avatar" aria-hidden="true">SA</span><span>Supplier A Furniture<small>Cairo, Egypt</small></span></span><span>14 days</span></div>
+                        <div class="sample-row"><span class="person"><span class="avatar" aria-hidden="true">SB</span><span>Supplier B Furniture<small>Alexandria, Egypt</small></span></span><span>16 days</span></div>
+                    </div>
+                </div>
+
+                <div class="walkthrough-panel" role="tabpanel" id="panel-quotation" aria-labelledby="tab-quotation" hidden>
+                    <div>
+                        <h2>The buyer approves one price</h2>
+                        <p>One quotation covers the complete request and stays valid until its expiry date. Approve it and the sales order is created on the spot.</p>
+                    </div>
+                    <div class="sample">
+                        <p class="sample-title">Quotation for 9 items @Ui.Badge("quoted")</p>
+                        <p>@Ui.Figure("EGP", 120000)</p>
+                        <div class="sample-row"><span>Valid for<small>From the day it is issued</small></span><span>7 days</span></div>
+                    </div>
+                </div>
+
+                <div class="walkthrough-panel" role="tabpanel" id="panel-order" aria-labelledby="tab-order" hidden>
+                    <div>
+                        <h2>Payment and production run side by side</h2>
+                        <p>The buyer sees every payment and what's still owed. The supplier gets a purchase order and updates its production status.</p>
+                    </div>
+                    <div class="sample">
+                        <p class="sample-title">Paid so far @Ui.Badge("processing")</p>
+                        <p>@Ui.Figure("EGP", 40000)</p>
+                        @Ui.Meter(40000, 120000, "Paid")
+                        <div class="summary-split"><span>Order total<strong>EGP 120,000.00</strong></span><span>Still owed<strong>EGP 80,000.00</strong></span></div>
+                    </div>
+                </div>
+
+                <div class="walkthrough-panel" role="tabpanel" id="panel-delivery" aria-labelledby="tab-delivery" hidden>
+                    <div>
+                        <h2>The goods are tracked to the door</h2>
+                        <p>Carrier, tracking number, each location along the way and every customs declaration sit on one page until the shipment is delivered.</p>
+                    </div>
+                    <div class="sample">
+                        <p class="sample-title">Shipment TB-DEMO-001 @Ui.Badge("in_transit")</p>
+                        <div class="route" style="--value:50%">
+                            <p class="route-place"><small>From</small>Cairo</p><span class="route-line"></span><p class="route-place"><small>To</small>Rome</p>
+                        </div>
+                        <div class="sample-row"><span>Export declaration</span>@Ui.Badge("cleared")</div>
+                    </div>
+                </div>
+                <p class="sample-caption">Example deal with sample data.</p>
+            </div>
+        </section>
+
+        <section class="landing-section wrap" id="sides">
+            <h2>Two sides, one deal</h2>
+            <div class="sides">
+                <article class="side">
+                    <img src="~/img/buyer.webp" alt="Glass dining table with green glass chairs around it" width="1148" height="902" loading="lazy" />
+                    <h3>You need goods made</h3>
+                    <ul>
+                        <li>Send several items in one request</li>
+                        <li>Approve or reject each quotation yourself</li>
+                        <li>See what's paid, what's owed and where the goods are</li>
+                    </ul>
+                    <a class="button" asp-page="/Account/Signup" asp-route-role="buyer">Create a buyer account</a>
+                </article>
+                <article class="side is-supplier">
+                    <img src="~/img/supplier.webp" alt="Glass crates stacked on a pallet, some lit from inside" width="1148" height="902" loading="lazy" />
+                    <h3>You make the goods</h3>
+                    <ul>
+                        <li>Receive requests our team has matched to you</li>
+                        <li>Offer one price for the complete request</li>
+                        <li>Keep your product catalogue and lead times up to date</li>
+                    </ul>
+                    <a class="button" asp-page="/Account/Signup" asp-route-role="supplier">Create a supplier account</a>
+                </article>
+            </div>
+        </section>
+
+        <section class="voyage" id="delivery">
+            <img src="~/img/ship.webp" alt="A glass cargo ship loaded with containers, reflected in dark water" width="1804" height="861" loading="lazy" />
+            <div class="voyage-copy wrap">
+                <div>
+                    <h2>Know where it is, and why it stopped</h2>
+                    <p>Every stop is logged with a place, a time and a note. If customs holds a shipment, you see that too.</p>
+                </div>
+                <div class="sample">
+                    <p class="sample-title">Tracking</p>
+                    <ol class="timeline">
+                        <li><time>12 March, 09:20</time><h3>Left the warehouse</h3><p>Cairo, Egypt</p></li>
+                        <li><time>14 March, 16:05</time><h3>Export customs @Ui.Badge("cleared")</h3><p>Alexandria, Egypt</p></li>
+                        <li><time>19 March, 07:40</time><h3>At sea @Ui.Badge("in_transit")</h3><p>Due in Rome on 26 March</p></li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <section class="landing-section wrap" id="access">
+            <h2>Who sees what</h2>
+            <table class="access">
+                <caption>Prices stay private between each side and TradeBridge. Access follows the account type, and staff only get the areas they work in.</caption>
+                <thead>
+                    <tr><th scope="col">Information</th><th scope="col">Buyer</th><th scope="col">Supplier</th><th scope="col">TradeBridge staff</th></tr>
+                </thead>
+                <tbody>
+                    <tr><th scope="row">Supplier offers</th><td data-label="Buyer" class="no">Hidden</td><td data-label="Supplier" class="yes">Their own</td><td data-label="Staff" class="yes">Requests team</td></tr>
+                    <tr><th scope="row">Quotations</th><td data-label="Buyer" class="yes">Their own</td><td data-label="Supplier" class="no">Hidden</td><td data-label="Staff" class="yes">Requests team</td></tr>
+                    <tr><th scope="row">Payments</th><td data-label="Buyer" class="yes">Their own</td><td data-label="Supplier" class="no">Hidden</td><td data-label="Staff" class="yes">Order teams</td></tr>
+                    <tr><th scope="row">Production status</th><td data-label="Buyer" class="no">Hidden</td><td data-label="Supplier" class="yes">Their own</td><td data-label="Staff" class="yes">Purchasing team</td></tr>
+                    <tr><th scope="row">Shipment and customs</th><td data-label="Buyer" class="yes">Their own</td><td data-label="Supplier" class="no">Hidden</td><td data-label="Staff" class="yes">Shipping team</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="closing">
+            <div class="wrap">
+                <h2>Put your first request across</h2>
+                <p>Create an account, list the items and set the date you need them by.</p>
+                <div class="hero-actions">
+                    <a class="button" asp-page="/Account/Signup">Create account</a>
+                    <a class="button secondary" asp-page="/Account/Login">Sign in</a>
+                </div>
+            </div>
+            <img src="~/img/bridgewide.webp" alt="" width="1804" height="738" loading="lazy" />
+        </section>
+    </main>
+
+    <footer class="site-footer wrap">
+        <partial name="_Brand" />
+        <span>Requests, quotations and deliveries in one place.</span>
+        <nav aria-label="Account"><a asp-page="/Account/Login">Sign in</a><a asp-page="/Account/Signup">Create account</a></nav>
+    </footer>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

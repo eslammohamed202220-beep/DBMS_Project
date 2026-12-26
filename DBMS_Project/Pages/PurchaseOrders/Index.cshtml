@@ -4,24 +4,34 @@
 @using DBMS_Project.Models
 @{
     ViewData["Title"] = "Purchase orders";
+    ViewData["Lead"] = "Goods on order from suppliers, and how far production has got.";
+    ViewData["Art"] = "purchase";
+    bool filtered = !string.IsNullOrEmpty(Model.Search) || !string.IsNullOrEmpty(Model.Status);
 }
 
-<div class="cards">
-    @foreach (var item in Model.TotalsByCurrency)
-    {
-        <section class="card">
-            <h2>@item.Key · filtered purchase orders</h2>
-            <strong>@item.Value.Total.ToString("N2")</strong>
-            <p>@item.Value.Count orders · @item.Value.Completed completed</p>
-        </section>
-    }
-</div>
+@if (Model.TotalsByCurrency.Count > 0)
+{
+    <div class="summary">
+        @foreach (var item in Model.TotalsByCurrency)
+        {
+            <section>
+                <p class="summary-label">@(filtered ? "Value of the purchase orders shown" : "Total purchase order value")</p>
+                <p>@Ui.Figure(item.Key, item.Value.Total)</p>
+                @Ui.Meter(item.Value.Completed, item.Value.Count, "Purchase orders completed")
+                <div class="summary-split">
+                    <span>Completed<strong class="is-good">@item.Value.Completed</strong></span>
+                    <span>Not completed<strong>@(item.Value.Count - item.Value.Completed)</strong></span>
+                </div>
+            </section>
+        }
+    </div>
+}
 
 <section class="card">
     <form method="get" class="filters">
-        <div class="form-field">
+        <div class="form-field is-wide">
             <label asp-for="Search">Search</label>
-            <input asp-for="Search" placeholder="PO # or supplier" />
+            <input asp-for="Search" type="search" placeholder="Purchase order number or supplier" />
         </div>
         <div class="form-field">
             <label asp-for="Status">Production status</label>
@@ -29,16 +39,24 @@
                 <option value="">All</option>
                 @foreach (string st in DB.ProductionStatuses)
                 {
-                    <option value="@st">@st</option>
+                    <option value="@st">@Ui.Label(st)</option>
                 }
             </select>
         </div>
-        <button type="submit">Apply</button>
+        <button type="submit" class="secondary">Apply</button>
     </form>
 
     @if (Model.PurchaseOrdersTable.Rows.Count == 0)
     {
-        <p class="empty">No purchase orders match your filters.</p>
+        <div class="empty">
+            <img src="~/img/empty.webp" alt="" width="623" height="623" />
+            <h2>@(filtered ? "No purchase orders match" : "No purchase orders yet")</h2>
+            <p class="muted">@(filtered ? "Try another number, supplier or status." : "One is created from an order once the buyer has approved the quotation.")</p>
+            @if (filtered)
+            {
+                <a class="button secondary" asp-page="Index">Clear filters</a>
+            }
+        </div>
     }
     else
     {
@@ -46,22 +64,22 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>PO</th>
+                        <th>Purchase order</th>
                         <th>Supplier</th>
-                        <th>Agreed total</th>
-                        <th>Production status</th>
-                        <th></th>
+                        <th class="is-number">Total</th>
+                        <th>Production</th>
+                        <th aria-label="Actions"></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (DataRow po in Model.PurchaseOrdersTable.Rows)
                     {
                         <tr>
-                            <td>#@po["po_id"]</td>
-                            <td>@po["company_name"]</td>
-                            <td>@po["currency"] @Convert.ToDecimal(po["total_cost"]).ToString("N2")</td>
-                            <td><span class="status-badge">@po["production_status"]</span></td>
-                            <td><a asp-page="Details" asp-route-id="@po["po_id"]">Open</a></td>
+                            <td data-label="Purchase order"><a class="record" asp-page="Details" asp-route-id="@po["po_id"]">#@po["po_id"]</a></td>
+                            <td data-label="Supplier"><span class="person"><span class="avatar" aria-hidden="true">@Ui.Initials(po["company_name"])</span>@po["company_name"]</span></td>
+                            <td data-label="Total" class="is-number">@Ui.Money(po["currency"], po["total_cost"])</td>
+                            <td data-label="Production">@Ui.Badge(po["production_status"])</td>
+                            <td class="is-action"><a class="button secondary" asp-page="Details" asp-route-id="@po["po_id"]" aria-label="Open purchase order @po["po_id"]">Open</a></td>
                         </tr>
                     }
                 </tbody>

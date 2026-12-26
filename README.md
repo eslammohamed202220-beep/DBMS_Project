@@ -36,6 +36,8 @@ dotnet run --launch-profile http
 
 Open `http://localhost:5277`.
 
+Visitors see the landing page at `/`. Signed-in users go straight to the page for their role.
+
 ## Sample Accounts
 
 Password for all sample accounts: `Password123`
@@ -47,3 +49,12 @@ Password for all sample accounts: `Password123`
 | Buyer | `buyer@tradebridge.test` |
 | Supplier 1 | `supplier1@tradebridge.test` |
 | Supplier 2 | `supplier2@tradebridge.test` |
+
+## Front End
+
+- `wwwroot/css/site.css` - the whole design in one file. Change the colours in the `:root` block at the top.
+- `wwwroot/img/` - 3D images made for this project. The font in `wwwroot/fonts/` is Host Grotesk (SIL Open Font License).
+- `Pages/Index.cshtml` - the landing page.
+- `Pages/Shared/` - `_Layout` (signed-in pages), `_AuthLayout` (sign in, sign up, error), `_TopNav`, and small partials.
+- `Ui.cs` - display helpers for the views. It never touches the database.
+- `wwwroot/js/site.js` - dialogs, mobile menu, landing walkthrough and size drawings. `request-lines.js` adds and removes request items.

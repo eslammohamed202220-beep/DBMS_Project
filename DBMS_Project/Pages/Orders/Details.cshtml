@@ -4,6 +4,10 @@
 @using DBMS_Project.Models
 @{
     ViewData["Title"] = $"Order #{Model.Id}";
+    ViewData["Lead"] = $"From request #{Model.RequestId}, accepted quotation #{Model.QuotationId}.";
+    ViewData["Art"] = "order";
+    ViewData["BackPage"] = "/Orders/Index";
+    ViewData["BackText"] = "Back to orders";
 }
 
 @if (!string.IsNullOrEmpty(Model.ErrorMessage))
@@ -12,126 +16,155 @@
 }
 
 <section class="card">
-    <p>Request #@Model.RequestId · Accepted quotation #@Model.QuotationId · <span class="status-badge">@Model.Status</span></p>
-    <h2>Agreed selling total: @Model.Currency @Model.TotalValue.ToString("N2")</h2>
-    <partial name="_Items" model="Model.ItemsTable" />
+    <partial name="_StatusTrack" model="new StatusTrack(Ui.OrderSteps, Model.Status)" />
 </section>
 
-<div class="cards">
-    <section class="card">
-        <h2>Completed payments</h2>
-        <strong>@Model.Currency @Model.CompletedPaid.ToString("N2")</strong>
-    </section>
-    <section class="card">
-        <h2>Outstanding balance</h2>
-        <strong>@Model.Currency @((Model.TotalValue - Model.CompletedPaid).ToString("N2"))</strong>
-    </section>
-</div>
-
-<section class="card">
-    <h2>Payment history</h2>
-    <div class="table-scroll">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Payment</th>
-                    <th>Amount</th>
-                    <th>Method</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (DataRow payment in Model.PaymentsTable.Rows)
+<div class="columns">
+    <div>
+        <section class="card">
+            <div class="card-head">
+                <h2>Payments</h2>
+                @if (Model.CanManagePayments && Model.Status != "cancelled")
                 {
-                    <tr>
-                        <td>#@payment["payment_id"]</td>
-                        <td>@Model.Currency @Convert.ToDecimal(payment["amount"]).ToString("N2")</td>
-                        <td>@payment["method"]</td>
-                        <td>@Convert.ToDateTime(payment["payment_date"]).ToString("d")</td>
-                        <td>@payment["status"]</td>
-                    </tr>
+                    <button type="button" data-dialog="payment-dialog">Record payment</button>
                 }
-            </tbody>
-        </table>
-    </div>
-    @if (Model.CanManagePayments && Model.Status != "cancelled")
-    {
-        <button type="button" data-dialog="payment-dialog">Record payment</button>
-    }
-</section>
-
-@if (Model.CanManagePurchasing)
-{
-    <section class="card">
-        <h2>Purchase order</h2>
-        @if (Model.PurchaseOrderRow != null)
-        {
-            <p>@Model.PurchaseOrderRow["company_name"] · @Model.PurchaseOrderRow["currency"] @Convert.ToDecimal(Model.PurchaseOrderRow["total_cost"]).ToString("N2") · @Model.PurchaseOrderRow["production_status"]</p>
-            <a asp-page="/PurchaseOrders/Details" asp-route-id="@Model.PurchaseOrderRow["po_id"]">Open purchase order #@Model.PurchaseOrderRow["po_id"]</a>
-        }
-        else if (Model.Status != "cancelled")
-        {
-            <form method="post" asp-page-handler="CreatePurchaseOrder">
-                <p>The supplier and contractual cost come from the accepted offer.</p>
-                <button type="submit">Create purchase order</button>
-            </form>
-        }
-    </section>
-}
-
-<section class="card">
-    <h2>Shipment</h2>
-    @if (Model.ShipmentId.HasValue)
-    {
-        @if (Model.IsBuyer || Model.CanManageShipping)
-        {
-            <a asp-page="/Shipments/Details" asp-route-id="@Model.ShipmentId.Value">Open shipment #@Model.ShipmentId.Value</a>
-        }
-        else
-        {
-            <p>Shipment #@Model.ShipmentId.Value</p>
-        }
-    }
-    else
-    {
-        <p>No shipment created.</p>
-        @if (Model.CanManageShipping && Model.Status != "cancelled")
-        {
-            <button type="button" data-dialog="shipment-dialog">Create shipment</button>
-        }
-    }
-</section>
-
-<section class="card">
-    <h2>Order comments</h2>
-    <p class="muted">Keep internal prices out of buyer-visible comments.</p>
-    <partial name="_Comments" model="Model.CommentsTable" />
-    <form method="post" asp-page-handler="Comment">
-        <div class="form-field">
-            <label asp-for="CommentBody">Message</label>
-            <textarea asp-for="CommentBody" required></textarea>
-        </div>
-        @if (Model.IsEmployee)
-        {
-            <div class="form-field">
-                <label asp-for="CommentAudience">Audience</label>
-                <select asp-for="CommentAudience">
-                    <option value="buyer">Buyer and staff</option>
-                    <option value="internal">Staff only</option>
-                </select>
             </div>
+            <p class="summary-label">Agreed total</p>
+            <p>@Ui.Figure(Model.Currency, Model.TotalValue)</p>
+            @Ui.Meter(Model.CompletedPaid, Model.TotalValue, "Paid")
+            <div class="summary-split">
+                <span>Paid<strong class="is-good">@Ui.Money(Model.Currency, Model.CompletedPaid)</strong></span>
+                <span>Still owed<strong>@Ui.Money(Model.Currency, Model.TotalValue - Model.CompletedPaid)</strong></span>
+            </div>
+            @if (Model.PaymentsTable.Rows.Count == 0)
+            {
+                <p class="empty-line">No payments recorded yet.</p>
+            }
+            else
+            {
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Payment</th>
+                                <th>Date</th>
+                                <th>Method</th>
+                                <th>Status</th>
+                                <th class="is-number">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (DataRow payment in Model.PaymentsTable.Rows)
+                            {
+                                <tr>
+                                    <td data-label="Payment"><span class="record">#@payment["payment_id"]</span></td>
+                                    <td data-label="Date">@Ui.Date(payment["payment_date"])</td>
+                                    <td data-label="Method">@Ui.Label(payment["method"])</td>
+                                    <td data-label="Status">@Ui.Badge(payment["status"])</td>
+                                    <td data-label="Amount" class="is-number">@Ui.Money(Model.Currency, payment["amount"])</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="card">
+            <h2>Items</h2>
+            <partial name="_Items" model="Model.ItemsTable" />
+        </section>
+    </div>
+
+    <div>
+        <section class="card">
+            <h2>Shipment</h2>
+            <div class="link-card">
+                <img src="~/img/shipment.webp" alt="" width="623" height="623" />
+                <div>
+                    @if (Model.ShipmentId.HasValue)
+                    {
+                        <p>Shipment #@Model.ShipmentId.Value</p>
+                        @if (Model.IsBuyer || Model.CanManageShipping)
+                        {
+                            <a class="button secondary" asp-page="/Shipments/Details" asp-route-id="@Model.ShipmentId.Value">Track shipment</a>
+                        }
+                    }
+                    else
+                    {
+                        <p>No shipment created yet.</p>
+                        @if (Model.CanManageShipping && Model.Status != "cancelled")
+                        {
+                            <button type="button" data-dialog="shipment-dialog">Create shipment</button>
+                        }
+                    }
+                </div>
+            </div>
+        </section>
+
+        @if (Model.CanManagePurchasing)
+        {
+            <section class="card">
+                <h2>Purchase order</h2>
+                <div class="link-card">
+                    <img src="~/img/purchase.webp" alt="" width="623" height="623" />
+                    <div>
+                        @if (Model.PurchaseOrderRow != null)
+                        {
+                            <p>@Model.PurchaseOrderRow["company_name"]<br />@Ui.Money(Model.PurchaseOrderRow["currency"], Model.PurchaseOrderRow["total_cost"])</p>
+                            <p>@Ui.Badge(Model.PurchaseOrderRow["production_status"])</p>
+                            <a class="button secondary" asp-page="/PurchaseOrders/Details" asp-route-id="@Model.PurchaseOrderRow["po_id"]">Open purchase order</a>
+                        }
+                        else if (Model.Status != "cancelled")
+                        {
+                            <form method="post" asp-page-handler="CreatePurchaseOrder">
+                                <p>Supplier and cost come from the accepted offer.</p>
+                                <button type="submit">Create purchase order</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <p>None. This order was cancelled.</p>
+                        }
+                    </div>
+                </div>
+            </section>
         }
-        <button type="submit">Add comment</button>
-    </form>
-</section>
+
+        <section class="card">
+            <h2>Comments</h2>
+            @if (Model.IsEmployee)
+            {
+                <p class="muted">Keep internal prices out of comments the buyer can read.</p>
+            }
+            <partial name="_Comments" model="Model.CommentsTable" />
+            <form method="post" asp-page-handler="Comment" class="comment-form">
+                <div class="form-field">
+                    <label asp-for="CommentBody">Message</label>
+                    <textarea asp-for="CommentBody" required></textarea>
+                </div>
+                @if (Model.IsEmployee)
+                {
+                    <div class="form-field">
+                        <label asp-for="CommentAudience">Who can read it</label>
+                        <select asp-for="CommentAudience">
+                            <option value="buyer">Buyer and staff</option>
+                            <option value="internal">Staff only</option>
+                        </select>
+                    </div>
+                }
+                <button type="submit" class="secondary">Add comment</button>
+            </form>
+        </section>
+    </div>
+</div>
 
 @if (Model.CanManagePayments)
 {
     <dialog id="payment-dialog" aria-labelledby="payment-dialog-title" data-reopen="@((Model.OpenDialog == "payment-dialog").ToString().ToLowerInvariant())">
         <h2 id="payment-dialog-title">Record payment</h2>
         <form method="post" asp-page-handler="RecordPayment">
-            <div class="form-field"><label asp-for="PaymentAmount">Amount (order currency)</label><input asp-for="PaymentAmount" type="number" step="0.01" min="0.01" required /></div>
+            <div class="form-field"><label asp-for="PaymentAmount">Amount (@Model.Currency)</label><input asp-for="PaymentAmount" type="number" step="0.01" min="0.01" required /></div>
             <div class="form-field"><label asp-for="PaymentMethod">Payment method</label><input asp-for="PaymentMethod" required /></div>
             <div class="form-field"><label asp-for="PaymentDate">Payment date</label><input asp-for="PaymentDate" type="date" required /></div>
             <div class="form-field">
@@ -139,13 +172,13 @@
                 <select asp-for="PaymentStatus">
                     @foreach (string st in DB.PaymentStatuses)
                     {
-                        <option value="@st">@st</option>
+                        <option value="@st">@Ui.Label(st)</option>
                     }
                 </select>
             </div>
             <div class="dialog-actions">
                 <button type="button" class="secondary" data-close-dialog>Cancel</button>
-                <button type="submit">Save</button>
+                <button type="submit">Record payment</button>
             </div>
         </form>
     </dialog>
@@ -163,7 +196,7 @@
             <div class="form-field"><label asp-for="Eta">Estimated delivery</label><input asp-for="Eta" type="date" required /></div>
             <div class="dialog-actions">
                 <button type="button" class="secondary" data-close-dialog>Cancel</button>
-                <button type="submit">Save</button>
+                <button type="submit">Create shipment</button>
             </div>
         </form>
     </dialog>

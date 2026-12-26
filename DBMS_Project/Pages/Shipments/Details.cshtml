@@ -4,6 +4,20 @@
 @using DBMS_Project.Models
 @{
     ViewData["Title"] = $"Shipment #{Model.Id}";
+    ViewData["Lead"] = $"{Model.Carrier}, tracking number {Model.TrackingNumber}.";
+    ViewData["Art"] = "shipment";
+    ViewData["BackPage"] = "/Orders/Index";
+    ViewData["BackText"] = "Back to orders";
+    string progress = Model.Status == "delivered" ? "100%" : Model.Status == "in_transit" ? "50%" : "0%";
+}
+
+@section Actions {
+    @if (Model.CanManageShipping)
+    {
+        <button type="button" class="secondary" data-dialog="employee-dialog">Assign employee</button>
+        <button type="button" class="secondary" data-dialog="customs-dialog">Add customs record</button>
+        <button type="button" data-dialog="tracking-dialog">Add tracking event</button>
+    }
 }
 
 @if (!string.IsNullOrEmpty(Model.ErrorMessage))
@@ -12,80 +26,59 @@
 }
 
 <section class="card">
-    <h2>@Model.Carrier · @Model.TrackingNumber</h2>
-    <p>@Model.Origin → @Model.Destination</p>
-    <p>
-        Order #@Model.OrderId ·
-        ETA @(Model.Eta.HasValue ? Model.Eta.Value.ToString("d") : "Not recorded") ·
-        <span class="status-badge">@Model.Status</span>
-    </p>
-    @if (Model.CanManageShipping)
-    {
-        <div class="actions">
-            <button type="button" data-dialog="tracking-dialog">Add tracking event</button>
-            <button type="button" data-dialog="customs-dialog">Add customs record</button>
-            <button type="button" data-dialog="employee-dialog">Assign employee</button>
-        </div>
-    }
+    <div class="route" style="--value:@progress">
+        <p class="route-place"><small>From</small>@Model.Origin</p>
+        <span class="route-line"></span>
+        <p class="route-place"><small>To</small>@Model.Destination</p>
+    </div>
+    <dl class="facts">
+        <div><dt>Status</dt><dd>@Ui.Badge(Model.Status)</dd></div>
+        <div><dt>Estimated delivery</dt><dd>@Ui.Date(Model.Eta)</dd></div>
+        <div><dt>Order</dt><dd><a asp-page="/Orders/Details" asp-route-id="@Model.OrderId">#@Model.OrderId</a></dd></div>
+    </dl>
 </section>
 
-<section class="card">
-    <h2>Tracking timeline (UTC)</h2>
-    <div class="table-scroll">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Time</th>
-                    <th>Location</th>
-                    <th>Status</th>
-                    <th>Recorded by</th>
-                    <th>Notes</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (DataRow item in Model.EventsTable.Rows)
-                {
-                    <tr>
-                        <td>@Convert.ToDateTime(item["update_time"]).ToString("g")</td>
-                        <td>@item["location"]</td>
-                        <td>@item["status"]</td>
-                        <td>@item["recorded_by"]</td>
-                        <td>@item["notes"]</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</section>
+<div class="columns">
+    <section class="card">
+        <h2>Tracking (UTC)</h2>
+        @if (Model.EventsTable.Rows.Count == 0)
+        {
+            <p class="empty-line">No tracking events yet.</p>
+        }
+        <ol class="timeline">
+            @foreach (DataRow item in Model.EventsTable.Rows)
+            {
+                <li>
+                    <time>@Ui.DateAndTime(item["update_time"])</time>
+                    <h3>@item["location"] @Ui.Badge(item["status"])</h3>
+                    @if (!string.IsNullOrWhiteSpace(item["notes"].ToString()))
+                    {
+                        <p>@item["notes"]</p>
+                    }
+                    <p>Recorded by @item["recorded_by"]</p>
+                </li>
+            }
+        </ol>
+    </section>
 
-<section class="card">
-    <h2>Customs declarations</h2>
-    <div class="table-scroll">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Declaration</th>
-                    <th>Direction</th>
-                    <th>Clearance status</th>
-                    <th>Recorded (UTC)</th>
-                    <th>Recorded by</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (DataRow item in Model.CustomsTable.Rows)
-                {
-                    <tr>
-                        <td>@item["declaration_ref"]</td>
-                        <td>@item["direction"]</td>
-                        <td>@item["clearance_status"]</td>
-                        <td>@(item["recorded_at"] == DBNull.Value ? "Not recorded" : Convert.ToDateTime(item["recorded_at"]).ToString("g"))</td>
-                        <td>@item["recorded_by"]</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</section>
+    <section class="card">
+        <h2>Customs declarations</h2>
+        @if (Model.CustomsTable.Rows.Count == 0)
+        {
+            <p class="empty-line">No declarations recorded yet.</p>
+        }
+        <ol class="timeline">
+            @foreach (DataRow item in Model.CustomsTable.Rows)
+            {
+                <li>
+                    <time>@Ui.DateAndTime(item["recorded_at"])</time>
+                    <h3>@item["declaration_ref"] @Ui.Badge(item["clearance_status"])</h3>
+                    <p>@Ui.Label(item["direction"]), recorded by @item["recorded_by"]</p>
+                </li>
+            }
+        </ol>
+    </section>
+</div>
 
 @if (Model.CanManageShipping)
 {
@@ -97,16 +90,16 @@
                 <select asp-for="EventStatus">
                     @foreach (string st in DB.ShipmentStatuses)
                     {
-                        <option value="@st">@st</option>
+                        <option value="@st">@Ui.Label(st)</option>
                     }
                 </select>
             </div>
             <div class="form-field"><label asp-for="EventLocation">Location</label><input asp-for="EventLocation" required /></div>
-            <div class="form-field"><label asp-for="EventTime">Event time (UTC)</label><input asp-for="EventTime" type="datetime-local" required /></div>
+            <div class="form-field"><label asp-for="EventTime">Event time (UTC)</label><input asp-for="EventTime" type="datetime-local" step="any" required /></div>
             <div class="form-field"><label asp-for="EventNotes">Notes</label><input asp-for="EventNotes" /></div>
             <div class="dialog-actions">
                 <button type="button" class="secondary" data-close-dialog>Cancel</button>
-                <button type="submit">Save</button>
+                <button type="submit">Add event</button>
             </div>
         </form>
     </dialog>
@@ -127,13 +120,13 @@
                 <select asp-for="CustomsStatus">
                     @foreach (string st in DB.CustomsStatuses)
                     {
-                        <option value="@st">@st</option>
+                        <option value="@st">@Ui.Label(st)</option>
                     }
                 </select>
             </div>
             <div class="dialog-actions">
                 <button type="button" class="secondary" data-close-dialog>Cancel</button>
-                <button type="submit">Save</button>
+                <button type="submit">Add declaration</button>
             </div>
         </form>
     </dialog>
@@ -152,7 +145,7 @@
             </div>
             <div class="dialog-actions">
                 <button type="button" class="secondary" data-close-dialog>Cancel</button>
-                <button type="submit">Save</button>
+                <button type="submit">Assign employee</button>
             </div>
         </form>
     </dialog>

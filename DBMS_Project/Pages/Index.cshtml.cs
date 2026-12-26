@@ -18,8 +18,9 @@ namespace DBMS_Project.Pages
             int? userId = HttpContext.Session.GetInt32("UserId");
             string role = HttpContext.Session.GetString("UserRole") ?? "";
 
+            // Visitors see the landing page; signed-in users go straight to their workspace
             if (userId == null)
-                return RedirectToPage("/Account/Login");
+                return Page();
 
             if (role == "buyer")
                 return RedirectToPage("/Orders/Index");

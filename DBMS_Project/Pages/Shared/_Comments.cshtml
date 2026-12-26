@@ -2,15 +2,22 @@
 @model DataTable
 @if (Model.Rows.Count == 0)
 {
-    <p class="muted">No comments yet.</p>
+    <p class="empty-line">No comments yet. Write the first one below.</p>
 }
 else
 {
     @foreach (DataRow comment in Model.Rows)
     {
         <article class="comment">
-            <small>@comment["author"] · @Convert.ToDateTime(comment["comment_date"]).ToString("g") · @comment["audience"]</small>
-            <p>@comment["content"]</p>
+            <span class="avatar" aria-hidden="true">@Ui.Initials(comment["author"])</span>
+            <div>
+                <header>
+                    <strong>@comment["author"]</strong>
+                    <time>@Ui.DateAndTime(comment["comment_date"])</time>
+                    <span class="chip">@(comment["audience"].ToString() == "internal" ? "Staff only" : $"Shared with {comment["audience"]}")</span>
+                </header>
+                <p>@comment["content"]</p>
+            </div>
         </article>
     }
 }

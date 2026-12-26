@@ -3,7 +3,13 @@
 @using System.Data
 @using DBMS_Project.Models
 @{
-    ViewData["Title"] = "People & permissions";
+    ViewData["Title"] = "People and permissions";
+    ViewData["Lead"] = "Every account on TradeBridge, and what each employee can do.";
+    ViewData["Art"] = "people";
+}
+
+@section Actions {
+    <button type="button" data-dialog="employee-dialog">Create employee</button>
 }
 
 @if (!string.IsNullOrEmpty(Model.ErrorMessage))
@@ -11,11 +17,8 @@
     <div class="error-notice" role="alert">@Model.ErrorMessage</div>
 }
 
-<div class="actions">
-    <button type="button" data-dialog="employee-dialog">Create employee</button>
-</div>
-
 <section class="card">
+    <h2>Accounts <span class="count">@Model.PeopleTable.Rows.Count</span></h2>
     <div class="table-scroll">
         <table class="data-table">
             <thead>
@@ -23,23 +26,22 @@
                     <th>Name</th>
                     <th>Email</th>
                     <th>Account type</th>
-                    <th>Actions</th>
+                    <th aria-label="Actions"></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (DataRow person in Model.PeopleTable.Rows)
                 {
                     <tr>
-                        <td>@person["full_name"]</td>
-                        <td>@person["email"]</td>
-                        <td>@person["user_type"]</td>
-                        <td>
-                            <a asp-route-editPerson="@person["id"]">Edit profile</a>
+                        <td data-label="Name"><span class="person"><span class="avatar" aria-hidden="true">@Ui.Initials(person["full_name"])</span><span class="record">@person["full_name"]</span></span></td>
+                        <td data-label="Email">@person["email"]</td>
+                        <td data-label="Account type"><span class="chip">@Ui.Label(person["user_type"])</span></td>
+                        <td class="is-action">
                             @if (person["user_type"].ToString() == "employee")
                             {
-                                <span> · </span>
-                                <a asp-route-permissionPerson="@person["id"]">Manage permissions</a>
+                                <a class="button secondary" asp-route-permissionPerson="@person["id"]">Permissions</a>
                             }
+                            <a class="button secondary" asp-route-editPerson="@person["id"]">Edit profile</a>
                         </td>
                     </tr>
                 }
@@ -51,6 +53,7 @@
 <dialog id="employee-dialog" aria-labelledby="employee-dialog-title" data-reopen="@((Model.OpenDialog == "employee-dialog").ToString().ToLowerInvariant())">
     <h2 id="employee-dialog-title">Create employee</h2>
     <form method="post" asp-page-handler="CreateEmployee">
+        <div class="form-grid">
         <div class="form-field"><label asp-for="EmpFirstName">First name</label><input asp-for="EmpFirstName" required /></div>
         <div class="form-field"><label asp-for="EmpLastName">Last name</label><input asp-for="EmpLastName" required /></div>
         <div class="form-field"><label asp-for="EmpEmail">Email</label><input asp-for="EmpEmail" type="email" required /></div>
@@ -58,19 +61,22 @@
         <div class="form-field"><label asp-for="EmpPassword">Initial password</label><input asp-for="EmpPassword" type="password" required minlength="6" /></div>
         <div class="form-field"><label asp-for="EmpJobTitle">Job title</label><input asp-for="EmpJobTitle" required /></div>
         <div class="form-field"><label asp-for="EmpHireDate">Hire date</label><input asp-for="EmpHireDate" type="date" required /></div>
+        </div>
         <fieldset>
-            <legend>Initial permissions</legend>
+            <legend>Permissions</legend>
+            <div class="check-list">
             @foreach (string perm in DB.AllPermissions)
             {
-                <label>
+                <label class="check">
                     <input type="checkbox" name="EmpPermissions" value="@perm" checked="@(Model.EmpPermissions.Contains(perm))" />
-                    @perm
+                    @Ui.Label(perm)
                 </label>
             }
+            </div>
         </fieldset>
         <div class="dialog-actions">
             <button type="button" class="secondary" data-close-dialog>Cancel</button>
-            <button type="submit">Save</button>
+            <button type="submit">Create employee</button>
         </div>
     </form>
 </dialog>
@@ -87,7 +93,7 @@
                 <div class="form-field"><label asp-for="Phone">Phone</label><input asp-for="Phone" /></div>
             </div>
             <section data-profile-role="buyer">
-                <p class="muted">Buyer address</p>
+                <h3 class="form-section-title">Address</h3>
                 <div class="form-grid">
                     <div class="form-field"><label asp-for="Country">Country</label><input asp-for="Country" /></div>
                     <div class="form-field"><label asp-for="City">City</label><input asp-for="City" /></div>
@@ -96,14 +102,14 @@
                 </div>
             </section>
             <section data-profile-role="supplier">
-                <p class="muted">Supplier details</p>
+                <h3 class="form-section-title">Company</h3>
                 <div class="form-field"><label asp-for="CompanyName">Company name</label><input asp-for="CompanyName" /></div>
                 <div class="form-field"><label asp-for="BusinessAddress">Business address</label><input asp-for="BusinessAddress" /></div>
             </section>
         </div>
         <div class="dialog-actions">
             <button type="button" class="secondary" data-close-dialog>Cancel</button>
-            <button type="submit">Save</button>
+            <button type="submit">Save profile</button>
         </div>
     </form>
 </dialog>
@@ -112,17 +118,19 @@
     <h2 id="permissions-dialog-title">Employee permissions</h2>
     <form method="post" asp-page-handler="SetPermissions">
         <input asp-for="PersonId" type="hidden" />
-        <p>Another administrator must change your own permissions.</p>
+        <p>You can't change your own permissions. Ask another administrator.</p>
+        <div class="check-list">
         @foreach (string perm in DB.AllPermissions)
         {
-            <label>
+            <label class="check">
                 <input type="checkbox" name="Permissions" value="@perm" checked="@(Model.Permissions.Contains(perm))" />
-                @perm
+                @Ui.Label(perm)
             </label>
         }
+        </div>
         <div class="dialog-actions">
             <button type="button" class="secondary" data-close-dialog>Cancel</button>
-            <button type="submit">Save</button>
+            <button type="submit">Save permissions</button>
         </div>
     </form>
 </dialog>

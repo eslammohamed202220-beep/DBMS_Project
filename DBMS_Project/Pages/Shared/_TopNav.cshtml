@@ -1,0 +1,60 @@
+@using Microsoft.AspNetCore.Http
+@inject DBMS_Project.Models.DB Db
+@{
+    int? userId = Context.Session.GetInt32("UserId");
+    string userRole = Context.Session.GetString("UserRole") ?? "";
+    string userName = Context.Session.GetString("UserName") ?? "";
+    string currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    string? Current(string section) => currentPage.StartsWith(section) ? "page" : null;
+}
+<header class="topbar">
+    <partial name="_Brand" />
+    <button type="button" class="navigation-toggle" aria-controls="app-navigation" aria-expanded="false">Menu</button>
+    <div class="topbar-menu" id="app-navigation">
+        @if (userId != null)
+        {
+            <nav class="pill-nav" aria-label="Main navigation">
+                @if (Db.CanViewRequests(userId.Value, userRole))
+                {
+                    <a asp-page="/Requests/Index" aria-current="@Current("/Requests")">Requests</a>
+                }
+                @if (Db.CanViewOrders(userId.Value, userRole))
+                {
+                    <a asp-page="/Orders/Index" aria-current="@(Current("/Orders") ?? Current("/Shipments"))">Orders</a>
+                }
+                @if (userRole == "supplier" || (userRole == "employee" && Db.HasPermission(userId.Value, "purchasing")))
+                {
+                    <a asp-page="/PurchaseOrders/Index" aria-current="@Current("/PurchaseOrders")">Purchase orders</a>
+                }
+                @if (userRole == "supplier")
+                {
+                    <a asp-page="/Products/Index" aria-current="@Current("/Products")">My products</a>
+                }
+                @if (userRole == "employee" && Db.HasPermission(userId.Value, "administrator"))
+                {
+                    <a asp-page="/Admin/People" aria-current="@Current("/Admin/People")">People</a>
+                }
+                @if (userRole == "employee" && Db.HasPermission(userId.Value, "reports"))
+                {
+                    <a asp-page="/Admin/DashboardReports" aria-current="@Current("/Admin/DashboardReports")">Reports</a>
+                }
+            </nav>
+            <div class="topbar-account">
+                <a class="account-link" asp-page="/Account/MyAccount" aria-current="@Current("/Account/MyAccount")" title="My account">
+                    <span class="avatar" aria-hidden="true">@Ui.Initials(userName)</span>
+                    <span class="account-name">@userName<small>@Ui.Label(userRole)</small></span>
+                </a>
+                <form method="post" asp-page="/Account/Logout">
+                    <button class="secondary" type="submit">Sign out</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="topbar-account">
+                <a class="button secondary" asp-page="/Account/Login">Sign in</a>
+                <a class="button" asp-page="/Account/Signup">Create account</a>
+            </div>
+        }
+    </div>
+</header>
