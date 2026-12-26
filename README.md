@@ -40,6 +40,8 @@ dotnet run --launch-profile http
 
 Then open **http://localhost:5277** in your browser.
 
+Visitors see the landing page at `/`. Signed-in users are sent straight to the page for their role.
+
 ---
 
 ## Demo Accounts (if you ran `Database/SeedDemoData.sql`)
@@ -69,3 +71,14 @@ All demo accounts share the password: **`Password123`**
 3. **Page-to-DB Flow**
    - `OnGet()` calls `_db.Get...()` and stores the returned `DataTable` in a public property, which the `.cshtml` view loops through with `@foreach (DataRow row in Model.SomeTable.Rows)`.
    - `OnPost...()` reads `[BindProperty]` form values, calls `_db.Insert/Update/Delete...()`, shows `ErrorMessage` if an error occurred, or redirects with `TempData["Success"]` on success.
+
+---
+
+## How the Front End Is Organised
+
+- **`wwwroot/css/site.css`** — The whole design system in one file (colours, type, forms, tables, landing page). Change the colours in the `:root` block at the top.
+- **`wwwroot/img/`** — 3D images made for this project. The font in `wwwroot/fonts/` is Host Grotesk (SIL Open Font License).
+- **`Pages/Index.cshtml`** — The landing page.
+- **`Pages/Shared/`** — `_Layout` (signed-in pages), `_AuthLayout` (sign in, sign up, error), `_TopNav`, and small partials such as `_StatusTrack` and `_Items`.
+- **`Ui.cs`** — Display helpers for the views (status badges, money, dates). It never touches the database.
+- **`wwwroot/js/site.js`** — Dialogs, mobile menu, buyer/supplier fields, landing walkthrough and the size drawings. `request-lines.js` adds and removes request items.

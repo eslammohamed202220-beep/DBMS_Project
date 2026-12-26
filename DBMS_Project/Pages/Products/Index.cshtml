@@ -3,6 +3,12 @@
 @using System.Data
 @{
     ViewData["Title"] = "My products";
+    ViewData["Lead"] = "The shared catalogue, with your price and lead time for each product.";
+    ViewData["Art"] = "product";
+}
+
+@section Actions {
+    <button type="button" data-dialog="product-dialog">Add product</button>
 }
 
 @if (!string.IsNullOrEmpty(Model.ErrorMessage))
@@ -10,68 +16,60 @@
     <div class="error-notice" role="alert">@Model.ErrorMessage</div>
 }
 
-<div class="actions">
-    <button type="button" data-dialog="product-dialog">Add product</button>
-</div>
-
 <section class="card">
-    <h2>Catalogue and your offers</h2>
-    <p class="muted">Catalogue prices are independent of agreed whole-request contracts. Shared or ordered product definitions cannot be edited here.</p>
+    <div class="card-head">
+        <div>
+            <h2>Catalogue <span class="count">@Model.ProductsTable.Rows.Count</span></h2>
+            <p class="muted">Catalogue prices don't change what you've agreed on a request. A product can't be edited once other suppliers or orders use it.</p>
+        </div>
+    </div>
 
     @if (Model.ProductsTable.Rows.Count == 0)
     {
-        <p class="empty">No products yet.</p>
+        <div class="empty">
+            <img src="~/img/empty.webp" alt="" width="623" height="623" />
+            <h2>No products yet</h2>
+            <p class="muted">Add what you make, then set your price and lead time.</p>
+            <button type="button" data-dialog="product-dialog">Add product</button>
+        </div>
     }
     else
     {
-        <div class="table-scroll">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Product</th>
-                        <th>Base price</th>
-                        <th>Your offered price</th>
-                        <th>Lead time</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (DataRow item in Model.ProductsTable.Rows)
-                    {
-                        int prodId = Convert.ToInt32(item["product_id"]);
-                        bool canEdit = Convert.ToInt32(item["can_edit"]) == 1;
-                        bool hasOffer = item["offered_price"] != DBNull.Value;
-                        <tr>
-                            <td>
-                                <strong>@item["name"]</strong><br />
-                                @item["category"] · @item["material"]<br />
-                                <small>@item["specifications"]</small>
-                            </td>
-                            <td>@item["base_currency"] @Convert.ToDecimal(item["base_price"]).ToString("N2")</td>
-                            <td>@(hasOffer ? $"{item["offer_currency"]} {Convert.ToDecimal(item["offered_price"]):N2}" : "No offer")</td>
-                            <td>@(item["lead_time"] != DBNull.Value ? $"{item["lead_time"]} days" : "—")</td>
-                            <td>
-                                <a asp-route-offerProduct="@prodId">Edit your offer</a>
-                                @if (canEdit)
-                                {
-                                    <br />
-                                    <a asp-route-editProduct="@prodId">Edit product</a>
-                                    <form method="post" asp-page-handler="DeleteProduct">
-                                        <input type="hidden" name="productId" value="@prodId" />
-                                        <button type="submit" class="secondary">Delete if unreferenced</button>
-                                    </form>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+        <div class="product-grid">
+            @foreach (DataRow item in Model.ProductsTable.Rows)
+            {
+                int prodId = Convert.ToInt32(item["product_id"]);
+                bool canEdit = Convert.ToInt32(item["can_edit"]) == 1;
+                bool hasOffer = item["offered_price"] != DBNull.Value;
+                <article class="product">
+                    <img src="@Ui.ProductImage(item)" alt="" width="623" height="623" loading="lazy" />
+                    <h3>@item["name"]</h3>
+                    <p>@item["category"], @item["material"]</p>
+                    <p>@item["specifications"]</p>
+                    <dl>
+                        <div><dt>Base price</dt><dd>@Ui.Money(item["base_currency"], item["base_price"])</dd></div>
+                        <div><dt>Your price</dt><dd>@(hasOffer ? Ui.Money(item["offer_currency"], item["offered_price"]) : "Not set")</dd></div>
+                        <div><dt>Lead time</dt><dd>@(item["lead_time"] != DBNull.Value ? $"{item["lead_time"]} days" : "Not set")</dd></div>
+                    </dl>
+                    <div class="actions">
+                        <a class="button secondary" asp-route-offerProduct="@prodId">@(hasOffer ? "Edit offer" : "Set your price")</a>
+                        @if (canEdit)
+                        {
+                            <a class="button secondary" asp-route-editProduct="@prodId">Edit product</a>
+                            <form method="post" asp-page-handler="DeleteProduct">
+                                <input type="hidden" name="productId" value="@prodId" />
+                                <button type="submit" class="quiet" title="Only works if no offer or order uses this product">Delete</button>
+                            </form>
+                        }
+                    </div>
+                </article>
+            }
         </div>
     }
 </section>
 
 <dialog id="product-dialog" aria-labelledby="product-dialog-title" data-reopen="@((Model.OpenDialog == "product-dialog").ToString().ToLowerInvariant())">
-    <h2 id="product-dialog-title">Product definition</h2>
+    <h2 id="product-dialog-title">@(Model.ProductId > 0 ? "Edit product" : "Add product")</h2>
     <form method="post" asp-page-handler="SaveProduct">
         <input asp-for="ProductId" type="hidden" />
         <div class="form-field"><label asp-for="ProductName">Name</label><input asp-for="ProductName" required /></div>
@@ -82,13 +80,13 @@
         <div class="form-field"><label asp-for="BaseCurrency">Base currency</label><input asp-for="BaseCurrency" maxlength="3" required /></div>
         <div class="dialog-actions">
             <button type="button" class="secondary" data-close-dialog>Cancel</button>
-            <button type="submit">Save</button>
+            <button type="submit">Save product</button>
         </div>
     </form>
 </dialog>
 
 <dialog id="offer-dialog" aria-labelledby="offer-dialog-title" data-reopen="@((Model.OpenDialog == "offer-dialog").ToString().ToLowerInvariant())">
-    <h2 id="offer-dialog-title">Your catalogue offer</h2>
+    <h2 id="offer-dialog-title">Your offer</h2>
     <form method="post" asp-page-handler="SaveOffer">
         <div class="form-field">
             <label asp-for="OfferProductId">Product</label>
@@ -104,7 +102,7 @@
         <div class="form-field"><label asp-for="OfferLeadDays">Lead time (days)</label><input asp-for="OfferLeadDays" type="number" min="0" required /></div>
         <div class="dialog-actions">
             <button type="button" class="secondary" data-close-dialog>Cancel</button>
-            <button type="submit">Save</button>
+            <button type="submit">Save offer</button>
         </div>
     </form>
 </dialog>

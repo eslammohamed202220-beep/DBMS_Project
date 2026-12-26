@@ -1,7 +1,15 @@
 @page
 @model DBMS_Project.Pages.Account.MyAccountModel
 @{
-    ViewData["Title"] = "My account";
+    ViewData["Title"] = $"{Model.FirstName} {Model.LastName}";
+    ViewData["Lead"] = Model.UserRole == "employee"
+        ? $"{Model.JobTitle}, hired {Ui.Date(Model.HireDate)}"
+        : $"{Ui.Label(Model.UserRole)} account";
+    ViewData["Art"] = "account";
+}
+
+@section Actions {
+    <button type="button" class="secondary" data-dialog="password-dialog">Change password</button>
 }
 
 @if (!string.IsNullOrEmpty(Model.ErrorMessage))
@@ -10,12 +18,7 @@
 }
 
 <section class="card">
-    <p><span class="status-badge">@Model.UserRole</span> @Model.FirstName @Model.LastName</p>
-    @if (Model.UserRole == "employee")
-    {
-        <p>Job title: @Model.JobTitle · Hired: @Model.HireDate?.ToString("d")</p>
-    }
-
+    <h2>Your details</h2>
     <form method="post" asp-page-handler="Save">
         <div class="profile-fields" data-current-role="@Model.UserRole">
             <div class="form-grid">
@@ -26,7 +29,7 @@
             </div>
 
             <section data-profile-role="buyer">
-                <p class="muted">Buyer address</p>
+                <h3 class="form-section-title">Address</h3>
                 <div class="form-grid">
                     <div class="form-field"><label asp-for="Country">Country</label><input asp-for="Country" /></div>
                     <div class="form-field"><label asp-for="City">City</label><input asp-for="City" /></div>
@@ -36,9 +39,11 @@
             </section>
 
             <section data-profile-role="supplier">
-                <p class="muted">Supplier details</p>
-                <div class="form-field"><label asp-for="CompanyName">Company name</label><input asp-for="CompanyName" /></div>
-                <div class="form-field"><label asp-for="BusinessAddress">Business address</label><input asp-for="BusinessAddress" /></div>
+                <h3 class="form-section-title">Company</h3>
+                <div class="form-grid">
+                    <div class="form-field"><label asp-for="CompanyName">Company name</label><input asp-for="CompanyName" /></div>
+                    <div class="form-field"><label asp-for="BusinessAddress">Business address</label><input asp-for="BusinessAddress" /></div>
+                </div>
             </section>
         </div>
 
@@ -46,31 +51,20 @@
     </form>
 </section>
 
-<div class="actions">
-    <button type="button" data-dialog="password-dialog">Change password</button>
-    <form method="post" asp-page="Logout">
-        <button type="submit" class="secondary">Sign out</button>
-    </form>
-</div>
-
 <dialog id="password-dialog" aria-labelledby="password-title" data-reopen="@((Model.OpenDialog == "password-dialog").ToString().ToLowerInvariant())">
     <h2 id="password-title">Change password</h2>
-    @if (!string.IsNullOrEmpty(Model.ErrorMessage) && Model.OpenDialog == "password-dialog")
-    {
-        <div class="error-notice">@Model.ErrorMessage</div>
-    }
     <form method="post" asp-page-handler="ChangePassword">
         <div class="form-field">
             <label asp-for="CurrentPassword">Current password</label>
-            <input asp-for="CurrentPassword" type="password" required />
+            <input asp-for="CurrentPassword" type="password" required autocomplete="current-password" />
         </div>
         <div class="form-field">
-            <label asp-for="NewPassword">New password</label>
-            <input asp-for="NewPassword" type="password" required minlength="6" />
+            <label asp-for="NewPassword">New password (6 characters or more)</label>
+            <input asp-for="NewPassword" type="password" required minlength="6" autocomplete="new-password" />
         </div>
         <div class="form-field">
-            <label asp-for="ConfirmNewPassword">Confirm password</label>
-            <input asp-for="ConfirmNewPassword" type="password" required minlength="6" />
+            <label asp-for="ConfirmNewPassword">Confirm new password</label>
+            <input asp-for="ConfirmNewPassword" type="password" required minlength="6" autocomplete="new-password" />
         </div>
         <div class="dialog-actions">
             <button type="button" class="secondary" data-close-dialog>Cancel</button>

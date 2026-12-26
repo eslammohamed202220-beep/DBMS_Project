@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+    <title>@ViewData["Title"] - TradeBridge</title>
+</head>
+<body class="auth">
+    <main class="auth-main" id="main-content">
+        <partial name="_Brand" />
+        <div class="auth-body">
+            <h1>@ViewData["Title"]</h1>
+            @if (ViewData["Lead"] is string lead)
+            {
+                <p class="auth-lead">@lead</p>
+            }
+            @if (TempData["Success"] is string success)
+            {
+                <div class="notice" role="status">@success</div>
+            }
+            @RenderBody()
+        </div>
+    </main>
+    <aside class="auth-art">
+        <img src="~/img/bridge.webp" alt="A glass suspension bridge at night with lit freight containers crossing it" width="1066" height="1312" />
+        <p>Buyers on one side, suppliers on the other, and one team carrying the deal across.</p>
+    </aside>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

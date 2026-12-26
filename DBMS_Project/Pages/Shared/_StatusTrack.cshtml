@@ -1,0 +1,18 @@
+@model StatusTrack
+@{
+    int current = Array.IndexOf(Model.Steps, Model.Current);
+}
+@if (current < 0)
+{
+    <p class="track-stopped">@Ui.Badge(Model.Current)</p>
+}
+else
+{
+    <ol class="status-track">
+        @for (int i = 0; i < Model.Steps.Length; i++)
+        {
+            bool done = i < current || (i == current && current == Model.Steps.Length - 1);
+            <li class="@(done ? "is-done" : i == current ? "is-current" : "")" aria-current="@(i == current ? "step" : null)">@Ui.Label(Model.Steps[i])</li>
+        }
+    </ol>
+}

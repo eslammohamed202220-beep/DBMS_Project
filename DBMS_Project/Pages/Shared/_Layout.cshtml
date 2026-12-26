@@ -1,19 +1,30 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] · TradeBridge</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <partial name="_Head" />
+    <title>@ViewData["Title"] - TradeBridge</title>
 </head>
-<body>
-    <button type="button" class="navigation-toggle" aria-controls="app-navigation" aria-expanded="false">Menu</button>
-    <partial name="_Sidebar" />
+<body class="app">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <partial name="_TopNav" />
     <main class="app-main" id="main-content">
         <header class="page-header">
-            <p class="breadcrumbs">TradeBridge / @ViewData["Title"]</p>
-            <h1>@ViewData["Title"]</h1>
+            @if (ViewData["Art"] is string art)
+            {
+                <img class="page-art" src="~/img/@(art).webp" alt="" width="620" height="620" />
+            }
+            <div class="page-heading">
+                @if (ViewData["BackPage"] is string backPage)
+                {
+                    <a class="back-link" asp-page="@backPage">@ViewData["BackText"]</a>
+                }
+                <h1>@ViewData["Title"]</h1>
+                @if (ViewData["Lead"] is string lead)
+                {
+                    <p>@lead</p>
+                }
+            </div>
+            <div class="page-actions">@await RenderSectionAsync("Actions", required: false)</div>
         </header>
         @if (TempData["Success"] is string success)
         {
@@ -21,8 +32,6 @@
         }
         @RenderBody()
     </main>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

@@ -1,3 +1,9 @@
 @page
-@{ ViewData["Title"] = "Access denied"; }
-<section class="card"><p>Your account does not have access to this page.</p><a asp-page="/Index">Return to your workspace</a></section>
+@{
+    ViewData["Title"] = "This page isn't open to you";
+    ViewData["Lead"] = "Your account doesn't have access to it. If you need it for your work, ask an administrator to change your permissions.";
+    ViewData["Art"] = "lock";
+}
+@section Actions {
+    <a class="button" asp-page="/Index">Return to your workspace</a>
+}

@@ -3,6 +3,14 @@
 @using DBMS_Project.Models
 @{
     ViewData["Title"] = $"Purchase order #{Model.Id}";
+    ViewData["Lead"] = $"{Model.SupplierName}, for order #{Model.OrderId} and request #{Model.RequestId}.";
+    ViewData["Art"] = "purchase";
+    ViewData["BackPage"] = "/PurchaseOrders/Index";
+    ViewData["BackText"] = "Back to purchase orders";
+}
+
+@section Actions {
+    <button type="button" data-dialog="production-dialog">Update production status</button>
 }
 
 @if (!string.IsNullOrEmpty(Model.ErrorMessage))
@@ -10,13 +18,21 @@
     <div class="error-notice" role="alert">@Model.ErrorMessage</div>
 }
 
+<div class="summary">
+    <section>
+        <p class="summary-label">Agreed purchase total</p>
+        <p>@Ui.Figure(Model.Currency, Model.TotalCost)</p>
+    </section>
+</div>
+
 <section class="card">
-    <h2>@Model.SupplierName</h2>
-    <p>Order #@Model.OrderId · Request #@Model.RequestId</p>
-    <h2>Agreed purchasing total: @Model.Currency @Model.TotalCost.ToString("N2")</h2>
-    <p><span class="status-badge">@Model.Status</span></p>
+    <h2>Production</h2>
+    <partial name="_StatusTrack" model="new StatusTrack(Ui.ProductionSteps, Model.Status)" />
+</section>
+
+<section class="card">
+    <h2>Items to make</h2>
     <partial name="_Items" model="Model.ItemsTable" />
-    <button type="button" data-dialog="production-dialog">Update production status</button>
 </section>
 
 <dialog id="production-dialog" aria-labelledby="production-dialog-title" data-reopen="@((Model.OpenDialog == "production-dialog").ToString().ToLowerInvariant())">
@@ -27,13 +43,13 @@
             <select asp-for="Status">
                 @foreach (string st in DB.ProductionStatuses)
                 {
-                    <option value="@st">@st</option>
+                    <option value="@st">@Ui.Label(st)</option>
                 }
             </select>
         </div>
         <div class="dialog-actions">
             <button type="button" class="secondary" data-close-dialog>Cancel</button>
-            <button type="submit">Save</button>
+            <button type="submit">Update status</button>
         </div>
     </form>
 </dialog>

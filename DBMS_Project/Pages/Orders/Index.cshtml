@@ -3,44 +3,65 @@
 @using System.Data
 @{
     ViewData["Title"] = "Orders";
+    ViewData["Lead"] = "Approved quotations, what has been paid and what is still owed.";
+    ViewData["Art"] = "order";
+    bool filtered = !string.IsNullOrEmpty(Model.Search) || !string.IsNullOrEmpty(Model.Status);
 }
 
-<div class="cards">
-    @foreach (var item in Model.TotalsByCurrency)
-    {
-        <section class="card">
-            <h2>@item.Key · filtered orders</h2>
-            <p>Agreed sales <strong>@item.Value.Sales.ToString("N2")</strong></p>
-            <p>Completed payments @item.Value.Paid.ToString("N2")</p>
-            <p>Outstanding @((item.Value.Sales - item.Value.Paid).ToString("N2"))</p>
-        </section>
-    }
-</div>
+@if (Model.TotalsByCurrency.Count > 0)
+{
+    <div class="summary">
+        @foreach (var item in Model.TotalsByCurrency)
+        {
+            <section>
+                <p class="summary-label">@(filtered ? "Value of the orders shown" : "Total order value")</p>
+                <p>@Ui.Figure(item.Key, item.Value.Sales)</p>
+                @Ui.Meter(item.Value.Paid, item.Value.Sales, "Paid")
+                <div class="summary-split">
+                    <span>Paid<strong class="is-good">@Ui.Money(item.Key, item.Value.Paid)</strong></span>
+                    <span>Still owed<strong>@Ui.Money(item.Key, item.Value.Sales - item.Value.Paid)</strong></span>
+                </div>
+            </section>
+        }
+    </div>
+}
 
 <section class="card">
     <form method="get" class="filters">
-        <div class="form-field">
+        <div class="form-field is-wide">
             <label asp-for="Search">Search</label>
-            <input asp-for="Search" placeholder="Order or request #" />
+            <input asp-for="Search" type="search" placeholder="Order or request number" />
         </div>
         <div class="form-field">
             <label asp-for="Status">Status</label>
             <select asp-for="Status">
                 <option value="">All</option>
-                <option value="pending">pending</option>
-                <option value="confirmed">confirmed</option>
-                <option value="processing">processing</option>
-                <option value="shipped">shipped</option>
-                <option value="completed">completed</option>
-                <option value="cancelled">cancelled</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="processing">Processing</option>
+                <option value="shipped">Shipped</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
             </select>
         </div>
-        <button type="submit">Apply</button>
+        <button type="submit" class="secondary">Apply</button>
     </form>
 
     @if (Model.OrdersTable.Rows.Count == 0)
     {
-        <p class="empty">No orders match your filters.</p>
+        <div class="empty">
+            <img src="~/img/empty.webp" alt="" width="623" height="623" />
+            <h2>@(filtered ? "No orders match" : "No orders yet")</h2>
+            <p class="muted">@(filtered ? "Try another number or status." : "An order is created when a buyer approves a quotation.")</p>
+            @if (filtered)
+            {
+                <a class="button secondary" asp-page="Index">Clear filters</a>
+            }
+            else
+            {
+                <a class="button secondary" asp-page="/Requests/Index">Go to requests</a>
+            }
+        </div>
     }
     else
     {
@@ -50,20 +71,22 @@
                     <tr>
                         <th>Order</th>
                         <th>Request</th>
-                        <th>Agreed total</th>
+                        <th class="is-number">Total</th>
+                        <th class="is-number">Paid</th>
                         <th>Status</th>
-                        <th></th>
+                        <th aria-label="Actions"></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (DataRow order in Model.OrdersTable.Rows)
                     {
                         <tr>
-                            <td>#@order["order_id"]</td>
-                            <td>#@order["request_id"]</td>
-                            <td>@order["currency"] @Convert.ToDecimal(order["total_value"]).ToString("N2")</td>
-                            <td><span class="status-badge">@order["status"]</span></td>
-                            <td><a asp-page="Details" asp-route-id="@order["order_id"]">Open</a></td>
+                            <td data-label="Order"><a class="record" asp-page="Details" asp-route-id="@order["order_id"]">#@order["order_id"]</a></td>
+                            <td data-label="Request">#@order["request_id"]</td>
+                            <td data-label="Total" class="is-number">@Ui.Money(order["currency"], order["total_value"])</td>
+                            <td data-label="Paid" class="is-number">@Ui.Money(order["currency"], order["paid_amount"])</td>
+                            <td data-label="Status">@Ui.Badge(order["status"])</td>
+                            <td class="is-action"><a class="button secondary" asp-page="Details" asp-route-id="@order["order_id"]" aria-label="Open order @order["order_id"]">Open</a></td>
                         </tr>
                     }
                 </tbody>
